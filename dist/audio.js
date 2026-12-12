@@ -1,7 +1,7 @@
 // Original sixteen-bar winter miniature, synthesized locally after a gesture.
 // No recorded tracks, downloads, or audio are started on page load.
 export function createAudio() {
-  let context = null, master = null, instrumentBus = null, musicBus = null;
+  let context = null, master = null, instrumentBus = null, musicBus = null, gameBus = null;
   let enabled = false, timer = null, nextTime = 0, step = 0;
   const voices = new Set();
   const beat = 60 / 74;
@@ -42,9 +42,13 @@ export function createAudio() {
       compressor.threshold.value = -19; compressor.knee.value = 16;
       compressor.ratio.value = 3; compressor.attack.value = .012; compressor.release.value = .3;
       master.connect(compressor); compressor.connect(context.destination);
+      // Timing cues bypass the square's echo and the town music switch.
+      gameBus = context.createGain();
+      gameBus.gain.value = .55;
+      gameBus.connect(compressor);
       instrumentBus = context.createGain(); instrumentBus.gain.value = .6;
       instrumentBus.connect(master);
-      musicBus = context.createGain(); musicBus.gain.value=focused?.08:1; musicBus.connect(instrumentBus);
+      musicBus = context.createGain(); musicBus.gain.value=focused?0:1; musicBus.connect(instrumentBus);
       // A low, filtered echo suggests an open snowy square without a long wash.
       const delay = context.createDelay(2), feedback = context.createGain();
       const wet = context.createGain(), lowpass = context.createBiquadFilter();
@@ -98,16 +102,20 @@ export function createAudio() {
     clearScheduler(); nextTime = context.currentTime + .12;
     schedule(); timer = setInterval(schedule, 80);
   }
-  function silenceVoices() {
-    for (const v of voices) { try { v.osc.stop(); } catch {} }
-    voices.clear();
+  function silenceVoices(includeGame = true) {
+    for (const v of voices) {
+      if (v.game && !includeGame) continue;
+      v.osc.stop();
+      voices.delete(v);
+    }
+    if (includeGame) sustained.clear();
   }
   function stop() {
     enabled = false; clearScheduler();
     if (!context) return;
     const now = context.currentTime;
     master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0, now, .035);
-    silenceVoices();
+    silenceVoices(false);
   }
   function toggle() {
     if (enabled) { stop(); return false; }
@@ -135,7 +143,7 @@ export function createAudio() {
     if (!context) return;
     if (document.hidden) {
       clearScheduler(); silenceVoices(); context.suspend().catch(() => {});
-    } else if (enabled) {
+    } else if (enabled || (inGame && gameSound)) {
       context.resume().then(() => { if (enabled && !document.hidden) beginScheduler(); }).catch(stop);
     }
   });
@@ -167,7 +175,134 @@ export function createAudio() {
     source.start(at);source.stop(at+1.6);
     voice(30,at,.95,volume*.65,'sine',.01);
   }
-  let focused=false;
-  function focusExperience(value){focused=!!value;if(musicBus&&context)musicBus.gain.setTargetAtTime(focused?.08:1,context.currentTime,.12);}
-  return { toggle, isEnabled: () => enabled, play, stop, tone, firework, focusExperience };
+  // The play gesture unlocks cues even when the town soundtrack hasn't been started.
+  let focused=false, inGame=false, gameSound=true;
+  const sustained = new Map();
+  function focusExperience(value){
+    focused=!!value;
+    if(musicBus&&context)musicBus.gain.setTargetAtTime(focused?0:1,context.currentTime,.07);
+  }
+  function clearGame(finished=false){
+    sustained.clear();
+    for(const v of voices)if(v.game){
+      // Let the very last strike speak before fading the results screen in.
+      const at=context.currentTime+(finished?.13:0);
+      v.envelope.gain.cancelScheduledValues(at);
+      v.envelope.gain.setTargetAtTime(0,at,.004);
+      v.osc.stop(at+.023);
+    }
+  }
+  function setGameSound(on){
+    gameSound=!!on;
+    if(!on)clearGame();
+    else if(inGame){
+      if(!init())gameSound=false;
+      else if(!document.hidden)context.resume().catch(()=>{});
+    }
+    return gameSound;
+  }
+  function beginGame(){
+    clearGame();
+    inGame=true;
+    focusExperience(true);
+    setGameSound(gameSound);
+  }
+  function endGame(finished=false){
+    inGame=false;
+    clearGame(finished);
+    focusExperience(false);
+  }
+  function audible(){
+    return inGame && gameSound && context && context.state!=='closed' && !document.hidden;
+  }
+  function partial(freq,at,shape='sine'){
+    const osc=context.createOscillator(), envelope=context.createGain();
+    osc.type=shape;
+    osc.frequency.setValueAtTime(freq,at);
+    envelope.gain.setValueAtTime(0,at);
+    osc.connect(envelope);
+    envelope.connect(gameBus);
+    const entry={osc,envelope,game:true};
+    voices.add(entry);
+    osc.onended=()=>{
+      voices.delete(entry);
+      osc.disconnect();
+      envelope.disconnect();
+    };
+    return entry;
+  }
+
+  // One audio-clock onset per note, including all its partials and transients.
+  function cue(kind,freq,length=.5,level=.09,delay=0){
+    if(!audible() || voices.size>92 || ![freq,length,level,delay].every(Number.isFinite))return;
+    if(freq<30 || freq>4000 || level<=0)return;
+    const at=context.currentTime+.004+Math.max(0,Math.min(delay,.25));
+    const duration=Math.max(.06,Math.min(length,3)), peak=Math.min(.18,level);
+    function sound(ratio,amplitude,decay=1,attack=.004,shape='sine',bend=1){
+      const {osc,envelope}=partial(freq*ratio,at,shape);
+      const gain=envelope.gain,end=at+Math.max(.04,duration*decay);
+      if(bend!==1)osc.frequency.exponentialRampToValueAtTime(freq*ratio*bend,at+.048);
+      gain.linearRampToValueAtTime(peak*amplitude,at+attack);
+      if(kind==='bow'){
+        // A restrained 5.6 Hz vibrato that develops after the bow attack.
+        for(let i=0;i<duration*45-5;i++){
+          const t=.09+i/45;
+          const vibrato=.005*Math.min(1,(t-.09)*8)*Math.sin(2*Math.PI*5.6*t);
+          osc.frequency.linearRampToValueAtTime(freq*ratio*(1+vibrato),at+t);
+        }
+        gain.linearRampToValueAtTime(peak*amplitude*.7,at+duration*.71);
+      }else if(kind==='bell'||kind==='pluck'||kind==='bass'){
+        gain.exponentialRampToValueAtTime(peak*amplitude*.16,at+(end-at)*.52);
+      }
+      gain.exponentialRampToValueAtTime(.0001,end);
+      osc.start(at);
+      osc.stop(end+.01);
+    }
+    switch(kind){
+      case 'bell':
+        sound(1,1); sound(2.01,.32,.62); sound(2.72,.21,.35); sound(4.07,.12,.2);
+        break;
+      case 'bow':
+        sound(1,.74,1,.032,'triangle'); sound(2,.25,1,.024); sound(3,.13,1,.038);
+        break;
+      case 'drum':
+        sound(1.85,1,1,.002,'sine',.54); sound(2.5,.32,.42,.003,'triangle',.65);
+        sound(7.2,.2,.13,.001,'triangle',.5);
+        break;
+      case 'wood':
+        sound(1,1,1,.002,'triangle'); sound(1.51,.36,.48,.002);
+        break;
+      case 'pluck':
+        sound(1,1); sound(2,.33,.6); sound(3,.13,.35,.002,'triangle');
+        break;
+      case 'bass':
+        sound(1,1,1,.012,'triangle'); sound(2,.22,.6);
+        break;
+    }
+  }
+  // Held notes follow press/release or a moving tuning peg, without stacking tones.
+  function sustain(key,freq,level=.065){
+    if(!audible())return;
+    const at=context.currentTime;
+    let note=sustained.get(key);
+    if(!freq){
+      if(!note)return;
+      note.envelope.gain.setTargetAtTime(0,at,.008);
+      note.osc.stop(at+.05);
+      sustained.delete(key);
+    }else if(Number.isFinite(freq)&&freq>=30&&freq<=4000){
+      if(!note){
+        if(voices.size>96)return;
+        note=partial(freq,at);
+        sustained.set(key,note);
+        note.envelope.gain.setTargetAtTime(level,at,.006);
+        note.osc.start(at);
+      }else if(note.freq!==freq){
+        note.osc.frequency.setTargetAtTime(freq,at,.01);
+      }
+      note.freq=freq;
+    }
+  }
+  return { toggle, isEnabled: () => enabled, play, stop, tone, firework, focusExperience,
+    beginGame, endGame, cue, sustain, setGameSound, gameSoundEnabled:()=>gameSound };
 }

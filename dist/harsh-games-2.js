@@ -18,9 +18,11 @@ function shell(b,x,y,open=1){const q=b.q;q.save();q.translate(x,y);q.scale(1,Mat
 export function beaconMemory(api){
  const b=surface(api),patterns=[[1,3,1],[3,1,1,3],[1,3,3,1,3]],lengths=[3,4,5];let round=0,sequence=[],phase='demo',clock=0,index=0,lit=false,held=false,hold=0,input=[],sailing=0,done=false,correct=0,total=0;
  function begin(){sequence=patterns[round].slice();if(Math.random()<.5)sequence.reverse();phase='demo';clock=-.8;index=0;input=[];lit=false;held=false;hold=0}begin();
- function release(cancel=false){if(!held)return;held=false;lit=false;if(cancel)return;const value=hold>=.48?3:1;input.push(value);if(input.length===sequence.length){correct+=input.filter((v,i)=>v===sequence[i]).length;total+=sequence.length;phase='sail';sailing=0;}}
- drag(api,b,p=>!done&&phase==='input'&&Math.hypot(p.x-330,p.y-190)<66?true:null,()=>{if(!held){held=true;hold=0;lit=true}},(_,p,cancel)=>release(cancel));
- api.loop((dt,t)=>{if(done)return;if(phase==='demo'){clock+=dt;const duration=sequence[index]===3?.78:.24;if(clock>=0&&clock<duration){if(!lit)api.tone(440,.12,'sine',.04);lit=true}else lit=false;if(clock>duration+.37){clock=0;index++;if(index>=sequence.length){phase='input';lit=false}}}else if(phase==='input'&&held){hold+=dt;lit=true}else if(phase==='sail'){sailing+=dt;if(sailing>1.25){round++;if(round===3){done=true}else begin()}}
+ function release(cancel=false){if(!held)return;held=false;lit=false;api.sustain?.('beacon',0);if(cancel)return;const value=hold>=.48?3:1;input.push(value);if(input.length===sequence.length){correct+=input.filter((v,i)=>v===sequence[i]).length;total+=sequence.length;phase='sail';sailing=0;}}
+ drag(api,b,p=>!done&&phase==='input'&&Math.hypot(p.x-330,p.y-190)<66?true:null,()=>{if(!held){held=true;hold=0;lit=true;api.sustain?.('beacon',523.25,.085)}},(_,p,cancel)=>release(cancel));
+ api.loop((dt,t)=>{if(done)return;if(phase==='demo'){clock+=dt;const duration=sequence[index]===3?.78:.24;if(clock>=0&&clock<duration){lit=true}else lit=false;if(clock>duration+.37){clock=0;index++;if(index>=sequence.length){phase='input';lit=false}}}else if(phase==='input'&&held){hold+=dt;lit=true}else if(phase==='sail'){sailing+=dt;if(sailing>1.25){round++;if(round===3){done=true}else begin()}}
+ // The lamp and key share a single gated oscillator. Long flashes stay audible.
+ api.sustain?.('beacon',lit?523.25:0,.085);
  b.clear();progress(b,round,3);b.text(correct+' / 12',570,35,C.mint,18);b.rect(0,300,660,100,'#17495a');for(let x=0;x<660;x+=35)b.line([[x,327+Math.sin(t*2+x)*3],[x+23,327+Math.sin(t*2+x+.8)*3]],'#426f7b',2);b.rect(285,205,90,95,'#afbab0');b.rect(272,154,116,50,'#466773');b.circle(330,180,24,lit?C.gold:'#314d5d');if(lit){b.q.globalAlpha=.22;b.line([[330,180],[30,70]],C.gold,60);b.line([[330,180],[630,70]],C.gold,60);b.q.globalAlpha=1}b.ring(330,190,66,phase==='input'?C.gold:C.line,phase==='input'?4:2);b.text(phase==='demo'?'👁':phase==='input'?'☝':'✓',330,91,phase==='input'?C.gold:C.mint,30);if(held){b.q.beginPath();b.q.arc(330,190,72,-Math.PI/2,-Math.PI/2+Math.min(1,hold/.8)*Math.PI*2);b.q.strokeStyle=C.gold;b.q.lineWidth=6;b.q.stroke()}for(let i=0;i<sequence.length;i++){const x=330+(i-(sequence.length-1)/2)*35;b.circle(x,365,5,i<input.length?(phase==='sail'&&input[i]!==sequence[i]?C.red:C.mint):C.line);if(input[i]===3)b.line([[x-7,365],[x+7,365]],phase==='sail'&&input[i]!==sequence[i]?C.red:C.mint,7)}const sx=phase==='sail'?535-sailing*115:535;b.line([[sx-36,275],[sx-24,294],[sx+28,294],[sx+40,275]],'#d5b27a',8);b.line([[sx,271],[sx,230],[sx+28,260],[sx,260]],C.paper,3);if(done)api.finish(Math.round(correct/12*100),'')
  });
 }
@@ -64,10 +66,24 @@ export function causalChain(api){const b=surface(api);let order=[3,0,5,2,4,1],se
 export function mirrorMaze(api){const b=surface(api),angles=[.2,-.48,.9];let steady=0,done=false,steps=0;drag(api,b,p=>{if(done)return null;let i=mirrorCenters.findIndex(([x,y])=>Math.hypot(p.x-x,p.y-y)<64);return i<0?null:i},(i,p,first)=>{const [x,y]=mirrorCenters[i];if(Math.hypot(p.x-x,p.y-y)<15)return;let a=Math.atan2(p.y-y,p.x-x);if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;angles[i]=a;if(first)steps++});api.loop(dt=>{if(done)return;const ray=traceMirrors(angles);steady=ray.success?steady+dt:0;b.clear();for(const [x,y,w,h]of ray.obstacles){b.rect(x,y,w,h,'#42525a');b.q.strokeStyle='#6d7c7a';b.q.strokeRect(x,y,w,h)}b.line(ray.path,ray.success?C.mint:C.gold,3);mirrorCenters.forEach(([x,y],i)=>{const a=angles[i];b.ring(x,y,57,'#365863',1);b.line([[x-Math.cos(a)*46,y-Math.sin(a)*46],[x+Math.cos(a)*46,y+Math.sin(a)*46]],C.blue,9);b.circle(x+Math.cos(a)*46,y+Math.sin(a)*46,8,C.gold);b.circle(x,y,5,C.paper)});b.rect(14,mirrorSource[1]-13,20,26,'#d5bc7a');b.rect(mirrorReceiver.x,mirrorReceiver.y-mirrorReceiver.halfHeight,15,mirrorReceiver.halfHeight*2,ray.success?C.mint:'#7e8b83');progress(b,Math.min(3,Math.floor(steady*3)),3);if(steady>1){done=true;api.finish(Math.max(70,100-Math.max(0,steps-5)), '三枚の結晶面で光を折り返し、障害物の向こうへ届けました。')}});}
 
 
-export function harpTuning(api){const b=surface(api),frequencies=[261.63,329.63,392],cents=[-78,62,-53];let string=0,steady=0,clock=0,toneAt=-5,done=false,started=false,lastY=0;const frequency=()=>frequencies[Math.min(string,2)]*Math.pow(2,cents[Math.min(string,2)]/1200);function sound(){if(done)return;api.tone(frequencies[string],1.2,'sine',.05);api.tone(frequency(),1.2,'sine',.05);toneAt=clock}const listen=icon(api,'基準弦と調整中の弦を聴く','♫',sound);
-function adjust(value){if(done)return;started=true;cents[string]=clamp(value,-120,120);steady=0;if(clock-toneAt>.15)sound()}
+export function harpTuning(api){const b=surface(api),frequencies=[261.63,329.63,392],cents=[-78,62,-53];let string=0,steady=0,clock=0,listenUntil=1.45,done=false,started=false,lastY=0;const frequency=()=>frequencies[Math.min(string,2)]*Math.pow(2,cents[Math.min(string,2)]/1200);let elapsed=0;
+ function sound(){
+  if(done)return;
+  listenUntil=elapsed+1.45;
+  api.cue?.('pluck',frequencies[string],.32,.045);
+ }
+ const listen=icon(api,'基準弦と調整中の弦を聴く','♫',sound);
+function adjust(value){if(done)return;started=true;cents[string]=clamp(value,-120,120);steady=0;listenUntil=elapsed+1.45;}
 drag(api,b,p=>{if(done)return null;if(Math.hypot(p.x-(180+string*150),p.y-110)<44)return 'peg';return null;},(kind,p,first)=>{if(first){lastY=p.y;started=true;}else{adjust(cents[string]+(lastY-p.y)*1.5);lastY=p.y;}});
-api.loop((dt,t)=>{if(done)return;if(started)clock+=dt;if(clock-toneAt>1.3)sound();if(started&&Math.abs(cents[string])<=8)steady+=dt;else steady=0;if(steady>=1.25){cents[string]=0;string++;steady=0;toneAt=-5;if(string===3){done=true;listen.disabled=true}}if(clock>=45){done=true;listen.disabled=true}
+api.loop((dt,t)=>{if(done)return;if(started)clock+=dt;elapsed+=dt;
+ // Keep the reference and the live string at equal levels for audible beating.
+ const ringing=elapsed<listenUntil;
+ api.sustain?.('reference',ringing?frequencies[string]:0,.056);
+ api.sustain?.('string',ringing?frequency():0,.056);
+ if(started&&Math.abs(cents[string])<=8)steady+=dt;else steady=0;if(steady>=1.25){cents[string]=0;string++;steady=0;listenUntil=elapsed+1.45;
+ api.sustain?.('reference',0);api.sustain?.('string',0);
+ api.cue?.('pluck',frequencies[string-1]*2,.45,.07);
+ if(string===3){done=true;listen.disabled=true}}if(clock>=45){done=true;listen.disabled=true}
 b.clear();progress(b,string,3);b.text(Math.max(0,Math.ceil(45-clock))+' s',590,30,C.gold,16);b.line([[110,280],[125,110],[520,85],[550,280],[110,280]],'#be975d',12);for(let i=0;i<3;i++){const x=180+i*150,active=i===string;b.line([[x,110],[x,270]],active?C.gold:i<string?C.mint:'#526e77',active?4:2);b.circle(x,110,24,active?'#b89a64':'#45616b');const a=cents[i]*.025;b.line([[x-Math.cos(a)*19,110-Math.sin(a)*19],[x+Math.cos(a)*19,110+Math.sin(a)*19]],C.paper,5);if(i<string)b.text('✓',x,245,C.mint,28);if(active){b.ring(x,110,37,C.gold,2);b.text('↕',x+46,118,C.gold,25)}}
 b.text(string===3?'✓':'金のペグを上下に動かす',330,388,string===3?C.mint:C.paper,18);if(string<3&&Math.abs(cents[string])<=8){b.q.beginPath();b.q.arc(180+string*150,110,42,-Math.PI/2,-Math.PI/2+steady/1.25*Math.PI*2);b.q.strokeStyle=C.mint;b.q.lineWidth=4;b.q.stroke()}
 const beat=string===3?0:Math.abs(frequency()-frequencies[string]),waves=harpWaveforms(beat,t);b.rect(142,290,376,80,'#173a47');b.line([[150,309],[510,309]],'#365966',1);b.line([[150,353],[510,353]],'#365966',1);b.text('見本',105,315,C.mint,15);b.text('弦',105,359,C.blue,15);b.line(waves.reference,C.mint,1.5);b.line(waves.current,C.blue,1.5);if(done)api.finish(Math.round(string/3*100),'');

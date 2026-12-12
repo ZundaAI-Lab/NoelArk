@@ -20,7 +20,14 @@ export function newChimes(){return[{a:.68,v:0,L:115},{a:-.58,v:.7,L:145},{a:.53,
 export function stepChimes(s,force,dt){s.forEach((p,i)=>{p.v+=(-4.6*Math.sin(p.a)+force[i]*3.8-p.v*.006)*dt;p.a+=p.v*dt;});}
 export function chimeDamping(api){const b=board(api),s=newChimes(),force=[0,0,0],bases=[120,330,540];let time=0,stable=0,done=false;const initial=s.map(p=>.5*p.v*p.v+4.6*(1-Math.cos(p.a))),work=[0,0,0];
  drag(api,b,p=>{const i=bases.findIndex((x,j)=>Math.hypot(p.x-(x+force[j]*55),p.y-345)<34);return i<0?null:i},(i,p)=>force[i]=clamp((p.x-bases[i])/55,-1,1),(i)=>force[i]=0);
- api.loop(dt=>{if(done)return;time+=dt;s.forEach((p,i)=>work[i]+=Math.max(0,-force[i]*p.v*3.8*dt));stepChimes(s,force,dt);const quiet=s.every(p=>Math.abs(p.a)<.06&&Math.abs(p.v)<.09);stable=quiet?stable+dt:0;b.bg();b.line([[50,58],[610,58]],'#7b6450',12);s.forEach((p,i)=>{const x=bases[i]+Math.sin(p.a)*p.L,y=58+Math.cos(p.a)*p.L;b.line([[bases[i],58],[x,y]],'#cfb58a',3);b.q.save();b.q.translate(x,y);b.q.rotate(-p.a);b.q.fillStyle=C.gold;b.q.beginPath();b.q.moveTo(-20,16);b.q.quadraticCurveTo(-14,-26,0,-28);b.q.quadraticCurveTo(14,-26,20,16);b.q.closePath();b.q.fill();b.dot(0,21,5,C.gold);b.q.restore();b.line([[x,y+23],[bases[i]+force[i]*55,319]],'#aa9d7f',2);b.line([[bases[i]-60,345],[bases[i]+60,345]],'#496a73',6);b.dot(bases[i]+force[i]*55,345,17,Math.abs(force[i])>.01?C.gold:C.mint);b.text('↔',bases[i]+force[i]*55,352,20,C.ink);b.line([[bases[i],335],[bases[i],355]],C.paper,1);const energy=p.v*p.v/9.2+1-Math.cos(p.a);b.rect(bases[i]-55,260,110,5,'#355360');b.rect(bases[i]-55,260,110*Math.min(1,energy/.6),5,quiet?C.mint:C.gold);});b.rect(245,385,170,5,'#31515d');b.rect(245,385,170*Math.min(1,stable/2),5,C.mint);if(stable>=2){done=true;api.finish(100,'引く力で揺れの勢いを消し、三つの鐘が静まりました。');}else if(time>65){done=true;api.finish(Math.round(s.reduce((total,p,i)=>total+clamp(Math.min(work[i]/initial[i],1-(.5*p.v*p.v+4.6*(1-Math.cos(p.a)))/initial[i]),0,1),0)/3*100),'手で鎮めた鐘の揺れを得点にしました。');}});
+ api.loop(dt=>{if(done)return;time+=dt;s.forEach((p,i)=>work[i]+=Math.max(0,-force[i]*p.v*3.8*dt));const before=s.map(p=>p.a);
+ stepChimes(s,force,dt);
+ s.forEach((p,i)=>{
+  const speed=Math.abs(p.v);
+  if(before[i]*p.a<=0&&before[i]!==0&&speed>.12)
+   api.cue?.('bell',[293.66,220,369.99][i],.4+Math.min(1.2,speed),Math.min(.12,speed*.064));
+ });
+ const quiet=s.every(p=>Math.abs(p.a)<.06&&Math.abs(p.v)<.09);stable=quiet?stable+dt:0;b.bg();b.line([[50,58],[610,58]],'#7b6450',12);s.forEach((p,i)=>{const x=bases[i]+Math.sin(p.a)*p.L,y=58+Math.cos(p.a)*p.L;b.line([[bases[i],58],[x,y]],'#cfb58a',3);b.q.save();b.q.translate(x,y);b.q.rotate(-p.a);b.q.fillStyle=C.gold;b.q.beginPath();b.q.moveTo(-20,16);b.q.quadraticCurveTo(-14,-26,0,-28);b.q.quadraticCurveTo(14,-26,20,16);b.q.closePath();b.q.fill();b.dot(0,21,5,C.gold);b.q.restore();b.line([[x,y+23],[bases[i]+force[i]*55,319]],'#aa9d7f',2);b.line([[bases[i]-60,345],[bases[i]+60,345]],'#496a73',6);b.dot(bases[i]+force[i]*55,345,17,Math.abs(force[i])>.01?C.gold:C.mint);b.text('↔',bases[i]+force[i]*55,352,20,C.ink);b.line([[bases[i],335],[bases[i],355]],C.paper,1);const energy=p.v*p.v/9.2+1-Math.cos(p.a);b.rect(bases[i]-55,260,110,5,'#355360');b.rect(bases[i]-55,260,110*Math.min(1,energy/.6),5,quiet?C.mint:C.gold);});b.rect(245,385,170,5,'#31515d');b.rect(245,385,170*Math.min(1,stable/2),5,C.mint);if(stable>=2){done=true;api.finish(100,'引く力で揺れの勢いを消し、三つの鐘が静まりました。');}else if(time>65){done=true;api.finish(Math.round(s.reduce((total,p,i)=>total+clamp(Math.min(work[i]/initial[i],1-(.5*p.v*p.v+4.6*(1-Math.cos(p.a)))/initial[i]),0,1),0)/3*100),'手で鎮めた鐘の揺れを得点にしました。');}});
 }
 
 export const PRESS_LEVELS=[{moves:[[0,2],[2,3],[1,2]],start:4},{moves:[[0,3],[3,3],[1,2],[2,2]],start:5},{moves:[[0,2],[4,2],[1,3],[2,3],[2,2]],start:6}];
@@ -96,7 +103,7 @@ export function foundryPipes(api){const b=board(api),q=b.q,cells=PIPE_PLAN.map((
 
 export const revisions4={
  'parcel-41':{title:'雨を受ける折り庭',goal:'紙の葉を傾け、三つの鉢にしずくを二滴ずつ届けよう。',rules:'金の取っ手で折り目を傾けると、しずくが横へ飛びます。15滴のうち、それぞれの鉢へ2滴ずつ。',category:'craft',start:rainGarden},
- 'parcel-42':{title:'鐘の勢いを手で鎮める',goal:'綱を引いて揺れを抑え、三つの鐘を2秒間静かに保とう。',rules:'下の綱の取っ手を左右へドラッグ。揺れと反対へ引き、中心では離す。三つとも静かに2秒保つ。',category:'action',start:chimeDamping},
+ 'parcel-42':{title:'鐘の勢いを手で鎮める',goal:'綱を引いて揺れを抑え、三つの鐘を2秒間静かに保とう。',rules:'下の綱の取っ手を左右へドラッグ。揺れと反対へ引き、中心では離す。三つとも静かに2秒保つ。',category:'action',audio:true,start:chimeDamping},
  'parcel-43':{title:'二つの金型の浮き彫り',goal:'金型を使って金属を押し下げ、三枚の見本の断面を作ろう。',rules:'幅二列・三列の金型を選び、上の金型を横に動かして位置を決め、下へ引いてプレスします。押した列が一段ずつ下がります。見本と同じ深さにそろえ、三枚の金属板を完成させます。',category:'puzzle',start:metalRelief},
  'parcel-44':{title:'庭師と花壇の空中引越し',goal:'鉢を動かして庭師の重さを釣り合わせ、26秒間花壇を支えよう。',rules:'花の鉢を左右へドラッグ。花壇が大きく傾かないよう、庭師と反対側へ移します。上の庭まで26秒。',category:'action',start:hangingGarden},
  'outer-0-0':{title:'熱気球船の五つの門',goal:'飛行船の高度を調整し、五つの門をくぐろう。',rules:'炎を長押しすると上昇、右の弁を長押しすると下降。熱と慣性が残るので、門の手前から高度を調整。三つのハートを失う前に到着しよう。',category:'action',start:airshipFlight},

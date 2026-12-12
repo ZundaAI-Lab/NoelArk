@@ -96,7 +96,7 @@ function collectGift(id,score){
  audio.play(reward.awarded?'win':'bell');
  return reward;
 }
-const arcade=createArcade({onComplete:(id,score)=>{addStamp(id);return collectGift(id,score);},rewardHint:id=>gifts.hint(id),toast,sound:n=>audio.play(n)});const experiences=createExperiences({rooms:ROOMS,audio,onAudioChange:syncSound,onComplete:collectGift,rewardHint:id=>gifts.hint(id)});refreshPassport();
+const arcade=createArcade({audio,onComplete:(id,score)=>{addStamp(id);return collectGift(id,score);},rewardHint:id=>gifts.hint(id),toast,sound:n=>audio.play(n)});const experiences=createExperiences({rooms:ROOMS,audio,onComplete:collectGift,rewardHint:id=>gifts.hint(id)});refreshPassport();
 const zones=[{name:'雪あかりの港',x:0,z:145,desc:'橋とランタンに迎えられる、旅の入口',icon:'⚓'}, {name:'星樹の遊園地',x:0,z:37,desc:'巨大ツリーの中にひろがる光の世界',icon:'✧'}, {name:'ギフト坂',x:-62,z:45,desc:'リボンと不思議なおもちゃの工房',icon:'◇'}, {name:'ガラス庭園',x:94,z:43,desc:'冬に咲く花と翡翠色の温室',icon:'❀'}, {name:'菓子職人通り',x:76,z:-67,desc:'砂糖の屋根と焼きたての甘い香り',icon:'♧'}, {name:'星見の丘',x:0,z:-104,desc:'三日月天文台と星空のホテル',icon:'☾'}, {name:'運河ホテル街',x:-74,z:-64,desc:'汽船の宿と時計仕掛けの街並み',icon:'♜'}, ...expansion.zones];
 $('#destinations').innerHTML=zones.map((z,i)=>`<button data-zone="${i}"><span class="dest-symbol">${i+1}</span><span><b>${z.name}</b><small>${z.desc}</small></span></button>`).join('');
 $('#destinations').insertAdjacentHTML('beforeend','<details class=attraction-list><summary>9つのアトラクションへ</summary>'+facilities.map(f=>`<button data-facility="${f.id}"><span class=dest-symbol>${f.icon}</span><span><b>${f.name}</b><small>${f.description}</small></span></button>`).join('')+'</details>');

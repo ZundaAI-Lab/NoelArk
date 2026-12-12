@@ -293,7 +293,7 @@ export const pinballScore=s=>Math.min(100,Math.round(s.points/300));
 export function festivalPinball(api){
  const {canvas,ctx:q,point}=api.canvas(660,400),s=createPinballState(),held=new Set(),touch=new Map(),lift=s.flippers;let charging=false,charge=0,reported=false;
  const press=i=>held.add(i),unpress=i=>held.delete(i);
- const launch=()=>{if(launchPinball(s,.5+charge*.5)){charging=false;charge=0;api.tone(540,.08,'triangle',.04);}};
+ const launch=()=>{if(launchPinball(s,.5+charge*.5)){charging=false;charge=0;api.cue?.('wood',310,.13,.088);}};
  api.listen(canvas,'pointerdown',e=>{
   const p=point(e);e.preventDefault?.();canvas.setPointerCapture?.(e.pointerId);
   if(Math.hypot(p.x-610,p.y-315)<32&&!s.ball&&!s.done){charging=true;charge=0;touch.set(e.pointerId,'launch');}
@@ -305,11 +305,16 @@ export function festivalPinball(api){
   else if(![...touch.values()].includes(i))unpress(i);
  });
  api.listen(window,'keydown',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space'){if(!e.repeat&&!s.ball){charging=true;charge=0;}}else press(e.code==='ArrowLeft'?0:1);}});
- api.listen(window,'keyup',e=>{if(e.code==='Space'&&charging){launchPinball(s,charge);charging=false;}else if(e.code==='ArrowLeft')unpress(0);else if(e.code==='ArrowRight')unpress(1);});api.listen(window,'blur',()=>{held.clear();touch.clear();charging=false;});
+ api.listen(window,'keyup',e=>{if(e.code==='Space'&&charging){if(launchPinball(s,charge))api.cue?.('wood',310,.13,.088);charging=false;}else if(e.code==='ArrowLeft')unpress(0);else if(e.code==='ArrowRight')unpress(1);});api.listen(window,'blur',()=>{held.clear();touch.clear();charging=false;});
  api.status('左右のフリッパーで打ち返し、上のレーンと側面の的をそろえよう。');
  api.loop(dt=>{
   if(charging)charge=clamp(charge+dt*.8,0,1);
-  const before=s.points;stepPinball(s,dt,[held.has(0)?1:0,held.has(1)?1:0]);if(s.points>before)api.tone(340+s.combo*75,.07,'sine',.035);
+  const before=s.points;stepPinball(s,dt,[held.has(0)?1:0,held.has(1)?1:0]);if(s.points>before){
+   const {kind,id}=s.flashes.at(-1);
+   if(kind==='bumper')api.cue?.('bell',[523.25,659.25,783.99][id],.71,.089);
+   else api.cue?.('pluck',[392,494,587,784][id],.4,.084);
+   if(s.points-before>=3000)api.cue?.('bell',1046.5,.87,.085,.12);
+  }
   base(q);q.fillStyle='#173b45';q.fillRect(90,35,480,309);for(const [a,b]of WALLS)line(q,[a,b],'#a6c8bf',6);
   for(let i=0;i<3;i++){const x=PINBALL_LANES[i];line(q,[[x-26,39],[x-26,75]],'#647f80',3);line(q,[[x+26,39],[x+26,75]],'#647f80',3);text(q,['N','O','Ë'][i],x,63,20,s.lanes.has(i)?C.green:C.gold);}
   PINBALL_BUMPERS.forEach((p,i)=>{const flash=s.flashes.some(f=>f.kind==='bumper'&&f.id===i);dot(q,p.x,p.y,p.r+5,flash?C.paper:'#567a81');dot(q,p.x,p.y,p.r,s.bells.has(i)?'#478d7b':'#826e9a');text(q,'♪',p.x,p.y+9,26,C.gold);});

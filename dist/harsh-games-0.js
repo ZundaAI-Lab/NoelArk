@@ -16,10 +16,15 @@ function bell(q,x,y,r,c){q.fillStyle=c;q.beginPath();q.moveTo(x-r,y+r*.55);q.qua
 
 export function bells(api){
  const {canvas,ctx:q,point}=board(api),phase=[0,1.7,4.2],held=[false,false,false];let lock=0,time=0;
- const toggle=i=>{if(i>0){held[i]=!held[i];api.tone(held[i]?180:400,.08,'sine',.035);}};
+ const toggle=i=>{if(i>0){held[i]=!held[i];api.cue?.('wood',held[i]?195:390,.13,.06);}};
  api.listen(canvas,'pointerdown',e=>{const p=point(e),i=Math.round((p.x-120)/210);if(p.y>300&&p.y<382&&Math.abs(p.x-(120+i*210))<44)toggle(i);});
  api.loop(dt=>{time+=dt;base(q);const aligned=Math.max(Math.abs(angle(phase[0]-phase[1])),Math.abs(angle(phase[0]-phase[2])))<.2&&held.every(v=>!v);lock=aligned?lock+dt:0;
-  for(let i=0;i<3;i++){const before=Math.floor(phase[i]/TAU);phase[i]+=held[i]?0:dt*1.65;if(Math.floor(phase[i]/TAU)>before)api.tone([262,330,392][i],.2,'sine',.04);const x=120+i*210,a=Math.sin(phase[i])*.58;line(q,[[x,100],[x+Math.sin(a)*133,100+Math.cos(a)*133]],C.gold,4);bell(q,x+Math.sin(a)*133,100+Math.cos(a)*133,24,held[i]?C.red:C.gold);circle(q,x,65,30,C.panel);arc(q,x,65,30,1,'#4e6c76');circle(q,x+Math.cos(phase[i])*25,65+Math.sin(phase[i])*25,6,aligned?C.green:C.paper);if(i){circle(q,x,342,32,held[i]?'#764c5a':C.panel);text(q,held[i]?'▶':'Ⅱ',x,352,26);}else{text(q,'♪',x,352,32,C.gold);arc(q,x,342,36,lock/3);}}
+  for(let i=0;i<3;i++){const before=Math.floor(phase[i]/Math.PI);
+   phase[i]+=held[i]?0:dt*1.65;
+   // The clapper crosses the centre twice per swing. Accent the downbeat.
+   const crossing=Math.floor(phase[i]/Math.PI);
+   if(crossing>before)api.cue?.('bell',[261.63,329.63,392][i],1.65,crossing%2?.057:.105);
+   const x=120+i*210,a=Math.sin(phase[i])*.58;line(q,[[x,100],[x+Math.sin(a)*133,100+Math.cos(a)*133]],C.gold,4);bell(q,x+Math.sin(a)*133,100+Math.cos(a)*133,24,held[i]?C.red:C.gold);circle(q,x,65,30,C.panel);arc(q,x,65,30,1,'#4e6c76');circle(q,x+Math.cos(phase[i])*25,65+Math.sin(phase[i])*25,6,aligned?C.green:C.paper);if(i){circle(q,x,342,32,held[i]?'#764c5a':C.panel);text(q,held[i]?'▶':'Ⅱ',x,352,26);}else{text(q,'♪',x,352,32,C.gold);arc(q,x,342,36,lock/3);}}
   if(lock>=3)api.finish(Math.max(60,100-Math.floor(time/6)),'三つの鐘が同じ拍を刻みました。');
  });
 }
@@ -82,11 +87,22 @@ import {shadow} from './r4-shadow.js';
 export const melody=[{at:2,dir:1,pitch:262},{at:2.75,dir:-1,pitch:330},{at:3.25,dir:1,pitch:392},{at:4.25,dir:-1,pitch:330},{at:4.75,dir:1,pitch:294},{at:5.25,dir:-1,pitch:349},{at:6.5,dir:1,pitch:440},{at:7,dir:1,pitch:392},{at:7.5,dir:-1,pitch:330},{at:8.5,dir:1,pitch:294},{at:9.25,dir:-1,pitch:262},{at:9.75,dir:1,pitch:330},{at:10.25,dir:-1,pitch:392},{at:11.5,dir:1,pitch:523}];
 export const noteJudgment=(error,correct=true)=>!correct?'BAD':Math.abs(error)<=.075?'PERFECT':Math.abs(error)<=.16?'GOOD':'BAD';
 export function violin(api){
+ // A two-second count-in, then a quiet pizzicato accompaniment under the bow.
+ const backing=[];
+ const chords=[[130.81,196],[146.83,174.61],[110,164.81],[146.83,196],[130.81,196]];
+ for(let i=0;i<24;i++){
+  const at=i*.5;
+  if(i<4){backing.push([at,'wood',i===0?880:660,.14,.067]);continue;}
+  const chord=chords[Math.floor((i-4)/4)];
+  backing.push([at,i%2?'pluck':'bass',i%2?chord[1]:chord[0],i%2?.47:.81,i%2?.044:.068]);
+ }
+ for(const n of melody)backing.push([n.at,'wood',n.pitch*2,.1,.042]);
+ const accompany=api.score?.(backing.sort((a,b)=>a[0]-b[0]));
  const {canvas,ctx:q,point}=board(api),notes=melody.map(n=>({...n,state:0}));let time=0,score=0,last=null,bow=330,flash=0,penalty=0,cooldown=0,judgment='',judgedAt=-10,judgedNoteAt=0;
- function judge(label,noteAt=time){judgment=label;judgedAt=time;judgedNoteAt=noteAt;}
- function stroke(dir){if(time<cooldown)return;cooldown=time+.12;const n=notes.find(n=>!n.state&&Math.abs(n.at-time)<.26);if(n){const correct=n.dir===dir,label=noteJudgment(n.at-time,correct);n.state=correct?1:-1;if(correct){score+=label==='PERFECT'?1:label==='GOOD'?.85:.45;flash=.22;api.tone(n.pitch,.3,'triangle',.07);}else{penalty++;flash=-.18;}judge(label,n.at);}else{penalty++;flash=-.18;judge('BAD');}}
+ function judge(label,noteAt=time){if(label==='BAD'||label==='MISS')api.cue?.('wood',145,.11,.049);judgment=label;judgedAt=time;judgedNoteAt=noteAt;}
+ function stroke(dir){if(time<cooldown)return;cooldown=time+.12;const n=notes.find(n=>!n.state&&Math.abs(n.at-time)<.26);if(n){const correct=n.dir===dir,label=noteJudgment(n.at-time,correct);n.state=correct?1:-1;if(correct){score+=label==='PERFECT'?1:label==='GOOD'?.85:.45;flash=.22;api.cue?.('bow',n.pitch,n.at===11.5?.62:.41,label==='PERFECT'?.14:.11);}else{penalty++;flash=-.18;}judge(label,n.at);}else{penalty++;flash=-.18;judge('BAD');}}
  api.listen(canvas,'pointerdown',e=>{last=point(e).x;capture(canvas,e);});api.listen(canvas,'pointermove',e=>{if(last===null)return;const p=point(e);bow=clamp(p.x,210,450);if(Math.abs(p.x-last)>22){stroke(Math.sign(p.x-last));last=p.x;}});release(api,canvas,()=>last=null);
- api.loop(dt=>{time+=dt;flash*=Math.exp(-dt*10);for(const n of notes)if(!n.state&&time>n.at+.26){n.state=-1;judge('MISS',n.at);}base(q);q.fillStyle='#263f4b';q.fillRect(35,50,590,110);q.fillStyle=flash>0?C.green:flash<0?C.red:C.gold;q.fillRect(163,55,4,100);for(const n of notes){const x=165+(n.at-time)*135;if(x<45||x>610)continue;circle(q,x,105,19,n.state===1?C.green:n.state===-1?'#6b4655':C.gold);text(q,n.dir<0?'‹':'›',x,114,31,C.ink);}q.fillStyle='#a86c45';q.beginPath();q.ellipse(330,282,50,75,0,0,TAU);q.fill();q.fillStyle=C.bg;q.beginPath();q.ellipse(280,277,18,21,0,0,TAU);q.ellipse(380,277,18,21,0,0,TAU);q.fill();q.fillStyle='#583d31';q.fillRect(316,185,28,105);for(let i=0;i<4;i++)line(q,[[319+i*7,185],[319+i*7,345]],'#ead29c',1);line(q,[[bow-95,302],[bow+95,302]],C.paper,3);line(q,[[bow-95,292],[bow+95,292]],'#cfa26a',5);line(q,[[bow-95,292],[bow-95,302],[bow+95,302],[bow+95,292]],'#b58a57',2);for(let i=0;i<notes.length;i++)circle(q,109+i*34,373,6,notes[i].state===1?C.green:notes[i].state===-1?C.red:C.panel);if(time-judgedAt<.65)text(q,judgment,clamp(165+(judgedNoteAt-time)*135,80,580),40,22,judgment==='PERFECT'?C.gold:judgment==='GOOD'?C.green:C.red);text(q,notes.filter(n=>n.state===1).length+' / '+notes.length,570,340,18);if(time>12.2){const s=clamp(Math.round((score-penalty*.4)/notes.length*100),0,100);api.finish(s,s>=75?'変化する旋律を弓で奏でました。':'短い拍と長い間を聴いて、弓を返そう。');}});
+ api.loop(dt=>{time+=dt;accompany?.(time);flash*=Math.exp(-dt*10);for(const n of notes)if(!n.state&&time>n.at+.26){n.state=-1;judge('MISS',n.at);}base(q);q.fillStyle='#263f4b';q.fillRect(35,50,590,110);q.fillStyle=flash>0?C.green:flash<0?C.red:C.gold;q.fillRect(163,55,4,100);for(const n of notes){const x=165+(n.at-time)*135;if(x<45||x>610)continue;circle(q,x,105,19,n.state===1?C.green:n.state===-1?'#6b4655':C.gold);text(q,n.dir<0?'‹':'›',x,114,31,C.ink);}q.fillStyle='#a86c45';q.beginPath();q.ellipse(330,282,50,75,0,0,TAU);q.fill();q.fillStyle=C.bg;q.beginPath();q.ellipse(280,277,18,21,0,0,TAU);q.ellipse(380,277,18,21,0,0,TAU);q.fill();q.fillStyle='#583d31';q.fillRect(316,185,28,105);for(let i=0;i<4;i++)line(q,[[319+i*7,185],[319+i*7,345]],'#ead29c',1);line(q,[[bow-95,302],[bow+95,302]],C.paper,3);line(q,[[bow-95,292],[bow+95,292]],'#cfa26a',5);line(q,[[bow-95,292],[bow-95,302],[bow+95,302],[bow+95,292]],'#b58a57',2);for(let i=0;i<notes.length;i++)circle(q,109+i*34,373,6,notes[i].state===1?C.green:notes[i].state===-1?C.red:C.panel);if(time-judgedAt<.65)text(q,judgment,clamp(165+(judgedNoteAt-time)*135,80,580),40,22,judgment==='PERFECT'?C.gold:judgment==='GOOD'?C.green:C.red);text(q,notes.filter(n=>n.state===1).length+' / '+notes.length,570,340,18);if(time>12.2){const s=clamp(Math.round((score-penalty*.4)/notes.length*100),0,100);api.finish(s,s>=75?'変化する旋律を弓で奏でました。':'短い拍と長い間を聴いて、弓を返そう。');}});
 }
 
 export function shutters(api){
@@ -162,7 +178,7 @@ export const revisions=[
  {title:'白鳥の合成影',goal:'三つのかけらと光を調整し、見本の白鳥の影を作ろう。',rules:'三つのかけらは同じ範囲で移動でき、丸い取っ手で回転します。下のランプを左右へ動かすと影は逆へ動き、かけらがランプに近いほど影は大きくなります。金色は足りない影、赤ははみ出しです。形を合わせたら右下のカメラで撮影し、一致度を確認します。',start:shadow,category:'puzzle'},
  {title:'冬の弓リズム',goal:'音符が金の線に来たら、矢印の向きに弓を引こう。',rules:'金の線に音符が重なるタイミングで、盤面を矢印と同じ向きにスワイプします。全14音で、正しいタイミングと向きほど高得点になります。空振りは減点されます。',start:violin,category:'timing',audio:true},
  {title:'連動歯車の光路',goal:'連動する歯車を回し、三つの窓に光を通そう。',rules:'歯車の取っ手をドラッグして回転させます。右隣の歯車も逆向きに半分回り、右端と左端も連動します。三つの窓が水平になったら手を離して維持します。',start:shutters,category:'puzzle'},
- {title:'銀球と三つの鐘',goal:'球を打ち返して鐘・レーン・的で得点を重ねよう。',rules:'右下の発射印を押して離すか、スペース長押しで球を発射。盤面の左右か矢印キーでフリッパーを動かします。レーン・側面の的は1個300点、各組をそろえると3000点。鐘の連続ヒットは最大5倍。3球・90秒、18000点でプレゼントです。',start:pinball,category:'action'},
+ {title:'銀球と三つの鐘',goal:'球を打ち返して鐘・レーン・的で得点を重ねよう。',rules:'右下の発射印を押して離すか、スペース長押しで球を発射。盤面の左右か矢印キーでフリッパーを動かします。レーン・側面の的は1個300点、各組をそろえると3000点。鐘の連続ヒットは最大5倍。3球・90秒、18000点でプレゼントです。',start:pinball,audio:true,category:'action'},
  {title:'小鳥の冬便り',goal:'小鳥の高さを調整し、木のすき間を抜けて郵便小屋へ導こう。',rules:'盤面を上下にドラッグして小鳥の高さを変えます。七つの木のすき間を通り、最後に郵便小屋へ着地します。3回ぶつかると終了します。',start:bird,category:'action'},
  {title:'贈り物の天秤',goal:'四つの贈り物を天秤に載せ、水平にしよう。',rules:'贈り物は一つずつ左右に動きます。右下の下向き矢印か盤面タップ・スペースで落下位置を決めます。上の棚で残っている品を確認できます。点の数は重さです。四つの重みが釣り合う位置を考えましょう。重なったときは同じ贈り物を再挑戦できます。',start:balance,category:'puzzle'},
  {title:'回る地図の小さな旅人',goal:'地図を回して、旅人を星まで導こう。',rules:'下の回転ボタンで地図を90度ずつ回します。旅人は画面の右へ向かって自動で歩きます。分かれ道で進む方向を調整し、黒い穴を避けて星へ導きます。地図は毎回変わります。',start:maze,category:'puzzle'}

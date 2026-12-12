@@ -112,3 +112,16 @@ button.map-gifts{padding:7px 12px;min-height:40px;max-width:100%;border-color:#d
 .gift-milestone-row.is-unlocked .gift-milestone-state{color:#a9efd4}
 .gift-milestone-row.is-unlocked .gift-milestone-icon{border-radius:50%;background:#a9efd4;color:#15372d;font-weight:bold}
 @media(max-width:480px){#gift-milestones-dialog{padding:16px}.gift-milestone-row{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:7px;padding:9px 8px;font-size:13px}.gift-milestone-state{font-size:11px;gap:3px}.gift-milestone-icon{width:16px;height:16px}}
+
+/* Keep game controls and dialogs unselectable while preserving editing and copying. */
+body, dialog, button, summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input:not([type]), input[type="text"], input[type="search"], textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+button, summary {
+  -webkit-tap-highlight-color: transparent;
+}
