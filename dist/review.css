@@ -1,0 +1,40 @@
+.review-page{height:100%;min-height:100%;overflow:auto;background:#0b202b}
+.review-home{max-width:1120px;margin:0 auto;padding:32px 24px}.review-home h1{font-size:28px;line-height:1.5;font-weight:500;letter-spacing:.04em;margin:0 0 24px}
+.review-toolbar,.review-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.review-toolbar select{flex:1;min-width:220px;max-width:100%;padding:12px;color:inherit;background:#12323c;border:1px solid #647f82;border-radius:5px;font:inherit}.review-toolbar button.primary{padding:12px 22px;font-size:16px}
+.review-note{color:#a7bcbc;font-size:14px}.review-page #game-dialog{width:calc(100vw - 32px);max-width:1280px;max-height:94dvh;overflow:auto}.review-play-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}.review-play-layout #game-body{min-width:0}
+#review-panel{position:sticky;top:0;background:#12303b;border:1px solid #46646a;border-radius:8px;padding:16px;max-height:76dvh;overflow:auto}#review-panel h3{margin:0 0 8px;color:#e5c78f;font-size:20px}#review-current-game{font-size:14px;overflow-wrap:anywhere;margin:0 0 16px}#review-panel fieldset{border:0;padding:0;margin:0 0 18px}#review-panel legend{font-size:14px;color:#afc7c4;margin-bottom:4px}.review-radio{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:12px;cursor:pointer}.review-radio input{width:19px;height:19px;accent-color:#b4d8b7}
+#review-comment,#review-output{box-sizing:border-box;width:100%;resize:vertical;min-height:120px;font:16px/1.6 'Yu Gothic',sans-serif;color:#ecf3ee;background:#081f29;border:1px solid #698c8c;border-radius:5px;padding:10px}#review-comment:focus-visible,#review-output:focus-visible{outline:2px solid #e6c78c;outline-offset:2px}#review-comment{margin-top:8px}#review-save-status,#review-storage-status,#review-export-status{font-size:14px;min-height:1.6em;color:#d8c591}.review-actions button{font-size:14px;min-height:44px;padding:10px 12px}
+.review-page #review-export-dialog{max-width:920px;width:calc(100vw - 32px);max-height:94dvh;overflow:auto}.review-page #review-reset-dialog{max-width:480px}.review-page #review-output{font-family:ui-monospace,monospace;min-height:240px;font-size:14px}.review-danger{border-color:#cf8c82;color:#ffc2b4}
+@media(max-width:1100px){.review-play-layout{grid-template-columns:1fr}#review-panel{position:static;max-height:none}.review-play-layout .bespoke-play{display:block}.review-play-layout .bespoke-controls{max-height:none}.review-play-layout .bespoke-stage{position:static}.review-toolbar select{flex-basis:100%}}
+@media(max-width:600px){.review-home{padding:22px 16px}.review-page #game-dialog{padding:16px}.review-play-layout{gap:18px}}
+
+/* The review editor is optional on small screens; the game keeps the full area. */
+#review-panel-toggle[hidden],#review-panel[hidden]{display:none!important}
+#review-panel-toggle{flex:none;margin-left:auto}
+#review-panel-toggle[aria-expanded=true]{background:#315748;border-color:#dfc08b}
+@media(max-width:1100px){
+ body.review-page #game-dialog .review-play-layout{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;min-height:0;align-content:stretch;overflow:hidden;scrollbar-gutter:auto}
+ .review-page #game-dialog .review-play-layout > #game-body{height:100%;min-height:0}
+ .review-page #game-dialog #review-panel{position:absolute;inset:0 0 auto auto;z-index:4;width:min(440px,100%);height:min(540px,100%);max-height:100%;box-sizing:border-box;display:grid;grid-template-rows:auto auto auto auto minmax(52px,1fr) auto auto;gap:8px;padding:14px;overflow:hidden;background:#12303bf7;box-shadow:0 8px 25px #0005}
+ .review-page #game-dialog #review-panel h3{margin:0;font-size:18px;line-height:24px}
+ .review-page #game-dialog #review-current-game{margin:0;font-size:14px;line-height:1.35}
+ .review-page #game-dialog #review-panel fieldset{margin:0}
+ .review-page #game-dialog #review-panel legend{margin:0}
+ .review-page #game-dialog #review-panel > label{font-size:14px;line-height:20px}
+ .review-page #game-dialog #review-comment{height:100%;min-height:0;margin:0;padding:8px;resize:none;line-height:1.45}
+ .review-page #game-dialog #review-save-status{margin:0;min-height:1.4em;font-size:13px;line-height:1.4}
+ .review-page #game-dialog #review-panel .review-actions{gap:8px;flex-wrap:nowrap}
+ .review-page #game-dialog #review-panel .review-actions button{min-width:0;flex:1;padding:8px;line-height:1.3}
+}
+/* In a short landscape window, verdict and comment sit side by side. */
+@media(min-width:480px) and (max-width:1100px) and (max-height:480px){
+ .review-page #game-dialog #review-panel{width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:24px minmax(52px,1fr) 44px;gap:4px 12px;padding:10px}
+ .review-page #game-dialog #review-panel h3{grid-column:1;grid-row:1}
+ .review-page #game-dialog #review-current-game{display:none}
+ .review-page #game-dialog #review-panel fieldset{grid-column:1;grid-row:2;align-self:start}
+ .review-page #game-dialog #review-panel > label{grid-column:2;grid-row:1}
+ .review-page #game-dialog #review-comment{grid-column:2;grid-row:2}
+ .review-page #game-dialog #review-save-status{grid-column:1;grid-row:3;align-self:center;font-size:12px;line-height:1.2}
+ .review-page #game-dialog #review-panel .review-actions{grid-column:2;grid-row:3;gap:4px}
+ .review-page #game-dialog #review-panel .review-actions button{font-size:13px;min-height:44px;padding:5px}
+}

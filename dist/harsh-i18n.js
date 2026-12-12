@@ -1,0 +1,11 @@
+import {pairs as p0} from './harsh-i18n-0.js';
+import {pairs as p1} from './harsh-i18n-1.js';
+import {pairs as p2} from './harsh-i18n-2.js';
+import {pairs as p3} from './harsh-i18n-3.js';
+import {pairs as p4} from './harsh-i18n-4.js';
+import {pairs as p5} from './harsh-i18n-5.js';
+import {pairs as p6} from './harsh-i18n-6.js';
+import {pairs as p7} from './harsh-i18n-7.js';
+import {pairs as outdoor} from './harsh-outdoor.js';
+import {pairs as reviewedOutdoor} from './review-outdoor-i18n.js';
+export const pairs=[...p0,...p1,...p2,...p3,...p4,...p5,...p6,...p7,...outdoor,...reviewedOutdoor];

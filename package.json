@@ -1,0 +1,15 @@
+{
+  "name": "noel-ark",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOËL ARK — 星樹のクリスマス都市。ブラウザーで楽しむ3D散策とミニゲーム。",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
