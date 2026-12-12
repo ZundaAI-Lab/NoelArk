@@ -4,34 +4,34 @@ import {createStoreSign} from './store-signs.js';
 
 // Every parcel is authored individually; neither the street plan nor its roofline is a grid.
 const parcels=[
- ['bell','THE BELL HOUSE',-25,81,12,21,11,'#824951','#284b50',-.18],
- ['cocoa','MOON COCOA',31,89,13,13,12,'#775a4b','#734353',.25],
+ ['bell','THE BELL HOUSE',-25,86.5,12,21,11,'#824951','#284b50',-.18],
+ ['cocoa','MOON COCOA',31,91,13,13,12,'#775a4b','#734353',.25],
  ['fold','PAPER & WISHES',-53,127,12,15,10,'#a0745d','#3c6d6b',-.3],
  ['theater','TIN TOY THEATRE',58,91,17,18,14,'#437474','#9b5063',.42],
  ['violin','CAROL CONSERVATORY',-37,151,13,25,13,'#566786','#725964',-.1],
  ['lantern','LANTERN LANE',29,153,10,19,11,'#b06d46','#3c5b72',.2],
  ['arcade','THE WINTER ARCADE',78,150,18,12,11,'#6c5b7c','#29686a',.63],
  ['nest','LITTLE BIRD POST',-76,143,11,16,12,'#7c4b56','#387367',-.6],
- ['gift','THE GRAND GIFT',-80,51,19,23,17,'#934253','#35726a',-.8],
+ ['gift','THE GRAND GIFT',-85,56,19,23,17,'#934253','#35726a',-.8],
  ['books','STORYBOOK STAIRS',-110,79,14,21,12,'#4c6575','#9a6258',-.72],
  ['crooked','THE CROOKED CANDLE',-70,87,10,24,10,'#956d47','#485f84',-.5],
- ['sewing','VELVET & THREAD',-139,59,13,16,12,'#67517b','#376968',-1.0],
- ['gear','BRASS ROBOT WORKS',-105,27,17,19,14,'#5c7079','#956a40',-1.1],
+ ['sewing','VELVET & THREAD',-139,65,13,16,12,'#67517b','#376968',-1.0],
+ ['gear','BRASS ROBOT WORKS',-105,20,17,19,14,'#5c7079','#956a40',-1.1],
  ['hat','HATTER OF NOEL',-145,21,14,19,12,'#7a4659','#304c60',-1.4],
  ['telescope','THE SKY MAKER',-160,97,12,18,13,'#71647b','#3a6f73',-.8],
  ['towers','TWIN RIBBON EMPORIUM',-113,125,18,24,13,'#784656','#3b797b',-.6],
  ['ship','THE STARBOARD HOTEL',-90,-61,23,24,12,'#456d7d','#815b71',-2.15],
  ['spiral','HOTEL HELIX',-124,-36,13,35,13,'#5d7194','#355e6b',-1.8],
  ['arch','THE TIDE GALLERY',-145,-72,23,15,12,'#637386','#4b577b',-2.0],
- ['pagoda','NIGHT ORCHID TEA',-94,-101,15,22,13,'#8b5b72','#3b6575',-2.55],
+ ['pagoda','NIGHT ORCHID TEA',-102,-95,15,22,13,'#8b5b72','#3b6575',-2.55],
  ['lighthouse','SILVER BEACON',-165,-17,10,31,10,'#83989c','#53577a',-1.6],
  ['shell','THE PEARL PARLOUR',-155,-111,17,16,13,'#b2868f','#4d747f',-2.25],
  ['bridge','BRIDGEHOUSE BISTRO',-120,-142,20,19,12,'#78698a','#4e7583',-2.5],
- ['observatory','LUNAR OBSERVATORY',-22,-111,19,24,17,'#485675','#567f90',3.1],
+ ['observatory','LUNAR OBSERVATORY',-24,-111,19,24,17,'#485675','#567f90',3.1],
  ['crescent','CRESCENT LIBRARY',17,-142,18,25,13,'#585d88','#417480',3.0],
  ['planet','PLANETARIUM 09',-58,-153,20,18,18,'#52658a','#7880a1',-2.9],
- ['crystal','POLAR CRYSTALS',40,-111,13,25,13,'#4c7a8e','#6c9eac',2.75],
- ['star','STARGAZER INN',-10,-178,17,22,13,'#6a627e','#3d737b',3.1],
+ ['crystal','POLAR CRYSTALS',29,-122,13,25,13,'#4c7a8e','#6c9eac',2.75],
+ ['star','STARGAZER INN',-23,-178,17,22,13,'#6a627e','#3d737b',3.1],
  ['comet','THE COMET EXPRESS',65,-159,20,17,11,'#545d7c','#a37a60',2.7],
  ['harp','CELESTIAL MUSIC',-78,-185,13,26,12,'#5e6785','#4d8190',-2.8],
  ['candy','CANDY SPIRAL',85,-75,13,28,13,'#a66876','#81a8a3',2.3],
@@ -41,9 +41,9 @@ const parcels=[
  ['bottle','WINTER POTIONS',110,-25,12,25,12,'#4e9085','#875576',1.8],
  ['waffle','WAFFLE WORKSHOP',171,-45,15,17,12,'#a28358','#6c526f',1.85],
  ['icecream','SCOOPS OF SNOW',161,-88,12,21,12,'#8d7c9c','#669494',2.1],
- ['flower','THE GLASS GARDEN',80,26,22,20,20,'#468d83','#5b9695',1.2],
+ ['flower','THE GLASS GARDEN',105,14,22,20,20,'#468d83','#5b9695',1.2],
  ['greenhouse','FERN & FROST',113,57,20,13,14,'#588f83','#7eada5',1.1],
- ['mushroom','MOSS MUSHROOM CAFE',145,28,15,18,15,'#b18674','#9e546b',1.4],
+ ['mushroom','MOSS MUSHROOM CAFE',145,25,15,18,15,'#b18674','#9e546b',1.4],
  ['fan','ORIGAMI FLORIST',145,91,16,17,12,'#b18d7f','#6e9e91',1.0],
  ['windmill','THE WIND CHIME',173,60,13,25,13,'#778e8a','#536a83',1.3],
  ['teapot','THE EMERALD KETTLE',96,100,17,17,14,'#4c8c7c','#678c95',.75],
@@ -224,7 +224,8 @@ export function buildArchitecture(scene){
   // Southern shops address the entrance promenade; other fronts face the
   // curved inner streets. This keeps entry viewpoints lively on both sides.
   const facing=z>70&&Math.abs(x)<85?Math.atan2(-x,-8):Math.atan2(-x,-z);
-  const rotation=facing+(rot%1)*.08;
+  // Keep the bell house parallel to the narrow strip between the road and canal.
+  const rotation=type==='bell'?2.98:facing+(rot%1)*.08;
   const p=group(root,x,.08,z,rotation);p.name=name;
   box(p,w+1.8,.35,d+1.8,'#496374',0,.05,0);
   special(p,type,w,h,d,c,r);const door=decorate(p,type,w,h,d,c,r,i);allAround(p,type,w,h,d,c,r,i);
@@ -236,7 +237,8 @@ export function buildArchitecture(scene){
   buildings.push({id,type,name,x,z,rotation,color:c,accent:r,entrance,sign,shape:type,detail:`${type}専用の立体屋根・付属物、${i%4===0?'円形窓':'十字桟窓'}、${i%3===0?'張り出しバルコニー':i%3===1?'キャンディ柱':'煙突'}、${i%5===0?'吊り星':'立体リース'}`,width:w,height:h,depth:d});
   if(['bell','gift','ship','observatory','candy','flower'].includes(type))landmarks.push({name,x,z});
   // Pairs of unequal trees and parcel-specific small objects soften the boundaries.
-  if(i%2===0){pine(p,-w*.6-1,-d*.3,5+i%4);pine(p,w*.55+1,-d*.5,4+(i*3)%5)}
+  if(type==='bell'){pine(p,-8,1,5);pine(p,8,1,4);}
+  else if(i%2===0){pine(p,-w*.6-1,-d*.3,5+i%4);pine(p,w*.55+1,-d*.5,4+(i*3)%5)}
   if(i%4===0){box(p,1.7,1.5,1.7,'#8e4154',-w*.55,.8,d*.52);box(p,1.8,.17,1.8,gold,-w*.55,1.2,d*.52);box(p,.18,1.6,1.8,gold,-w*.55,.8,d*.52)}
   if(i%4===1){sphere(p,.8,snow,w*.62,.8,d*.4);sphere(p,.57,snow,w*.62,1.95,d*.4);cylinder(p,.7,.7,.25,dark,w*.62,2.45,d*.4);cylinder(p,.45,.45,.6,dark,w*.62,2.8,d*.4);sphere(p,.1,gold,w*.62,2,d*.4+.55)}
  });

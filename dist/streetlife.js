@@ -7,13 +7,13 @@ export function buildStreetLife(scene){
  const root=group(scene),colliders=[];root.name='The little Christmas market';
  const snow='#cbdce3',wood='#634c47',gold='#d3ad72',lit='#ffce8c';
  const stalls=[
-  [-23,55,'CANDLE & WAX','#9a5363','gable'],[-35,66,'NUTCRACKER','#47766f','bent'],
+  [-23,55,'CANDLE & WAX','#9a5363','gable'],[-32,58,'NUTCRACKER','#47766f','bent'],
   [-46,85,'WINTER WOOL','#6d5a83','bonnet'],[-26,96,'BERRY PIE','#a46360','scallop'],
-  [24,59,'LITTLE STARS','#527b8c','star'],[37,69,'CRYSTAL TEA','#4e8a80','glass'],
-  [51,57,'CARAMEL CLOUD','#a48067','cloud'],[48,79,'MERRY MUSIC','#93687f','piano'],
+  [24,59,'LITTLE STARS','#527b8c','star'],[34,61,'CRYSTAL TEA','#4e8a80','glass'],
+  [47,52,'CARAMEL CLOUD','#a48067','cloud'],[60,75,'MERRY MUSIC','#93687f','piano'],
   [-20,135,'THE WISH POST','#7a536b','envelope'],[18,135,'HOT CHESTNUTS','#8e6849','chimney'],
   [-60,-31,'SILVER BUTTON','#577a8a','spool'],[56,-45,'MINT & HONEY','#7c9c86','honey'],
-  [30,-88,'POLAR PRINTS','#586f94','book'],[-40,-85,'MOON COOKIE','#8e717e','crescent']
+  [23,-66,'POLAR PRINTS','#586f94','book'],[-45,-84,'MOON COOKIE','#8e717e','crescent']
  ];
  function roof(g,type,c){
   if(type==='gable'){for(let s of [-1,1]){let m=box(g,3.5,.28,5,c,s*1.4,5.5,0);m.rotation.z=-s*.42;let n=box(g,3.5,.12,5.05,snow,s*1.4,5.67,0);n.rotation.z=-s*.42}cone(g,.5,1.3,gold,0,7,0,8)}
@@ -55,7 +55,7 @@ export function buildStreetLife(scene){
  // Four asymmetrical gateways are landmarks along the approach to the tree.
  for(let [z,h] of [[60,11],[139,10]]){for(let s of [-1,1]){let x=s*12;cylinder(root,.3,.45,h,wood,x,h/2,z,9);for(let j=0;j<5;j++){let m=torus(root,.4,.1,snow,x,1+j*1.6,z);m.rotation.x=Math.PI/2}sphere(root,.5,lit,x,h,z,1)}line(root,[[-12,h,z],[-7,h+2,z],[0,h+2.8,z],[7,h+2,z],[12,h,z]],'#2a6859',.38);garland(root,[-12,h,z],[12,h,z],lit,1.9);star(root,1,gold,0,h+1.1,z,1);}
  // Low planting islands, split logs and gift piles avoid the walking axis.
- for(let [x,z]of [[-17,63],[17,76],[-18,91],[21,147],[-15,158],[39,47],[-49,43],[-55,-74],[56,-82],[103,14],[-112,3]]){
+ for(let [x,z]of [[-17,62],[17,62],[-38,84],[21,147],[-15,158],[39,47],[-49,43],[-55,-76],[56,-82],[124,13],[-112,3]]){
   let g=group(root,x,0,z);let m=cylinder(g,2.5,2.8,.55,wood,0,.25,0,12);cylinder(g,2.45,2.45,.14,snow,0,.62,0,12);
   for(let j=0;j<5;j++){let a=j*2.4;let bush=sphere(g,.85,'#2f6656',Math.sin(a)*1.45,1,Math.cos(a)*1.45);bush.scale.y=.65;let cap=sphere(g,.75,snow,Math.sin(a)*1.45,1.4,Math.cos(a)*1.45);cap.scale.y=.22;sphere(g,.13,'#ca6172',Math.sin(a)*1.55,1.1,Math.cos(a)*1.55,.15)}colliders.push({x,z,r:2.5});
  }

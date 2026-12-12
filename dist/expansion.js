@@ -27,13 +27,13 @@ const districts=[
   ['prismvault','PRISM PASSAGE',-6,-63,22,21,16,'#63929c','#78a7b8','三角プリズム屋根・直交する光帯'],
   ['icewave','THE FROZEN WAVE',38,-51,19,24,15,'#4c8e9d','#83b3bf','横へ巻き上がる氷波・湾曲リブ'],
   ['frozenfall','CASCADE ATELIER',65,-9,18,28,16,'#607c99','#88b5c4','凍結滝・垂直氷柱・段違い展望室'],
-  ['iceberg','DRIFTING ICE HOTEL',45,31,22,27,17,'#7799a8','#9fc3cc','傾斜した氷山二峰・斜め雪稜'],
+  ['iceberg','DRIFTING ICE HOTEL',48,31,22,27,17,'#7799a8','#9fc3cc','傾斜した氷山二峰・斜め雪稜'],
   ['snowflake','SIXFOLD SNOW GALLERY',5,60,24,17,22,'#6c8b9c','#88acba','六放射棟・結晶の小枝・中央採光室'],
   ['icicle','ICICLE CLOISTER',-27,50,23,24,16,'#6a8499','#83a9c0','吊り氷柱の回廊・長いアーチ天蓋'],
   ['icesail','AURORA SAILMAKERS',-65,6,18,28,15,'#6a8f9a','#87b6c4','交差する氷の帆・帆柱・曲面店舗']
  ],
  [
-  ['openbook','THE OPEN BOOK ACADEMY',-48,4,23,23,16,'#636c8c','#997a67','開いた本の二翼・金の背表紙・羽根ペン'],
+  ['openbook','THE OPEN BOOK ACADEMY',-46,1,23,23,16,'#636c8c','#997a67','開いた本の二翼・金の背表紙・羽根ペン'],
   ['abacus','SCHOOL OF LITTLE NUMBERS',-29,60,19,22,15,'#7b7795','#54858d','立体算盤・大小の珠・横格子校舎'],
   ['hourglass','THE WINTER HOUR COLLEGE',21,49,18,31,17,'#626f87','#b18e65','砂時計塔・交差する円錐・側面支柱'],
   ['cap','GRADUATES HALL',62,17,21,24,18,'#646181','#4d8190','角帽の大屋根・房飾り・八面校舎'],
@@ -44,7 +44,7 @@ const districts=[
  ],
  [
   ['piano','THE GRAND PIANO OPERA',-53,-24,24,22,18,'#5a6375','#9b6f7d','ピアノの曲線平面・開いた蓋・立体鍵盤'],
-  ['gramophone','THE GOLDEN GRAMOPHONE',-3,-64,18,28,16,'#7e6574','#b08a5c','大きな朝顔形ラッパ・レコード盤・台形舞台'],
+  ['gramophone','THE GOLDEN GRAMOPHONE',0,-65,18,28,16,'#7e6574','#b08a5c','大きな朝顔形ラッパ・レコード盤・台形舞台'],
   ['masks','THE TWO MASKS THEATRE',43,-40,24,25,17,'#8c6175','#647c96','二つの巨大仮面・波打つ幕・段違い袖棟'],
   ['drum','SNOWDRUM FESTIVAL HALL',68,0,21,20,18,'#976775','#7e718b','大太鼓の胴・張り糸・交差するばち'],
   ['ribbonhall','RIBBON DANCE PAVILION',41,45,24,23,17,'#697d91','#a07389','空中の大きなリボン帯・低い三分棟'],
