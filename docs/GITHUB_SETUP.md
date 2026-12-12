@@ -1,48 +1,48 @@
-# GitHubへの初回登録
+# GitHubの運用手順
 
-## 登録前の状態
+登録先は [ZundaAI-Lab/NoelArk](https://github.com/ZundaAI-Lab/NoelArk)、通常の開発ブランチは `main` です。
 
-このフォルダー全体をGitリポジトリとして扱います。`dist/` と `tests/` を含め、`.gitignore` が秘密情報・ローカル出力・評価JSONを除外します。初回登録時に `dist/` を除外しないでください。
+## ソースを取得する
+
+```sh
+git clone https://github.com/ZundaAI-Lab/NoelArk.git
+cd NoelArk
+npm run dev
+```
+
+Node.js 24以上を使用します。依存パッケージのインストールやビルドは不要です。
+
+## 変更を確認して登録する
 
 ```sh
 git status
-git log -1 --oneline
+git diff
 npm test
 ```
 
-`main` ブランチに初期コミットがあることを確認します。以後の変更は内容を確認してコミットしてください。
+変更内容を確認し、必要なファイルだけをコミットしてpushしてください。`dist/` はゲーム本体のソースを含むので登録対象です。評価JSON、秘密情報、ローカル出力は登録しないでください。`.gitignore` の設定だけで、すべての秘密情報を検出できるわけではありません。
 
-## 空のリポジトリを作る
+push後は、GitHub Actionsの `Tests` でWindows / Ubuntuの両方が成功していることを確認します。画面・操作の変更がある場合は、ブラウザーで実際に遊んで確認してください。
 
-GitHubで新規リポジトリを作成します。名前の例は `NoelArk` です。公開範囲を選び、README・.gitignore・ライセンスの自動生成は付けずに空の状態で作成します。これらを別に生成すると、ローカルの初期コミットとは別の履歴ができます。
+## リリースを作成する
 
-独自部分のライセンスは現在未設定です。採用するライセンスが決まった場合は、対応する `LICENSE` とREADMEの記載を追加してください。
+1. `package.json` のバージョンと、対象バージョンのリリースノートを揃えます。
+2. 自動テストと必要なブラウザー確認を行い、リリース対象をコミットします。
+3. 対象コミットにタグを作成し、GitHubへpushします。
+4. タグからZIPを作り、展開した内容でも起動・テストを確認します。
+5. GitHub Releasesに紹介文・主な機能・起動方法・保存の説明を記載し、ZIP、`SHA256SUMS.txt`、`build-report.txt` を添付します。
+6. READMEとリリースノートのダウンロードリンクを確認します。
 
-## 登録先を設定して送信する
-
-プロジェクトのフォルダーで実行します。以下のURLを、作成したリポジトリの実際のURLに置き換えてください。
+初回版のZIP作成例です。実行場所はリポジトリのルートです。ZIPをリポジトリ内に混ぜないよう、出力先を親フォルダーにしています。
 
 ```sh
-git remote add origin https://github.com/YOUR_ACCOUNT/NoelArk.git
-git remote -v
-git push -u origin main
+git archive --format=zip --prefix=NoelArk/ --output=../NoelArk_v01_00_00.zip v1.0.0
 ```
 
-`origin` が既にある場合は `git remote -v` で登録先を確認します。別のURLが設定されていた場合は、そのままpushせず、意図した登録先に合わせてください。
+独自部分のライセンスは未設定です。採用するライセンスが決まった場合は、対応する `LICENSE` とREADMEの記載を追加してください。
 
-GitHubから認証を求められた場合は、利用中のGit認証機能でサインインします。トークンをソースコードやリポジトリURLに埋め込まないでください。
+## 自動テストの設定
 
-## 登録後
+ワークフローは [.github/workflows/test.yml](../.github/workflows/test.yml) にあります。Node.jsのバージョンは [.node-version](../.node-version) で指定します。GitHub Actionsの参照先はコミットSHAで固定しています。
 
-GitHub上のREADMEとファイル一覧を確認し、Actionsの `Tests` でWindows / Ubuntuのテスト結果を確認します。ローカルのテスト成功と、GitHub上のCI成功はそれぞれ確認してください。
-
-この準備にはWebサイトのデプロイ設定は含めていません。静的サイトとして配信する場合の対象は `dist/` です。
-
-## 設定の参照元
-
-- [GitHub: ローカルのコードをGitHubへ追加](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github)
-- [Node.jsのリリース状況](https://nodejs.org/en/about/previous-releases)
-- [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1)
-- [actions/setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0)
-
-ワークフローのActionsは上記リリースのコミットSHAで固定しています。
+Webサイトのデプロイ設定は含めていません。静的サイトとして配信する場合の対象は `dist/` です。
