@@ -1,4 +1,4 @@
-import {THREE,mat,mesh,box,sphere,cylinder,cone,torus,line,group,label,star,garland,pine} from './kit.js';
+import {THREE,mat,mesh,box,sphere,roofDome,cylinder,cone,torus,line,group,label,star,garland,pine} from './kit.js';
 import {createDoor} from './doors.js';
 import {createStoreSign} from './store-signs.js';
 
@@ -52,7 +52,7 @@ const parcels=[
 const snow='#cfdfeb',gold='#dca858',lit='#ffc98a',dark='#253e4b';
 function pitched(p,w,d,h,y,c){let sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(0,h);sh.lineTo(w/2,0);sh.closePath();let m=mesh(p,new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false}),c,0,y,-d/2);line(p,[[-w/2,y+.15,d/2+.1],[0,y+h+.15,d/2+.1],[w/2,y+.15,d/2+.1]],snow,.28);line(p,[[0,y+h+.2,-d/2],[0,y+h+.2,d/2]],snow,.25);return m}
 function ring(p,r,y,c,t=.22){let m=torus(p,r,t,c,0,y,0);m.rotation.x=Math.PI/2;return m}
-function dome(p,r,y,c,squash=1){let m=mesh(p,new THREE.SphereGeometry(r,16,10,0,Math.PI*2,0,Math.PI/2),c,0,y,0);m.scale.y=squash;return m}
+function dome(p,r,y,c,squash=1){let m=roofDome(p,r,c,0,y,0);m.scale.y=squash;return m}
 function tower(p,x,z,r,h,c,roof){cylinder(p,r,r*1.06,h,c,x,h/2,z,12);cone(p,r*1.3,6,roof,x,h+3,z,12);cone(p,r*1.27,1.7,snow,x,h+1,z,12);sphere(p,.35,gold,x,h+6.2,z,.5)}
 function clock(p,x,y,z,r=2){cylinder(p,r,r,.25,gold,x,y,z,32).rotation.x=Math.PI/2;cylinder(p,r*.87,r*.87,.3,'#173d48',x,y,z+.04,32).rotation.x=Math.PI/2;box(p,.13,r*.7,.2,lit,x,y+r*.28,z+.25,1);let hand=box(p,r*.6,.14,.2,lit,x+r*.2,y,z+.26,1);hand.rotation.z=.65;for(let i=0;i<12;i++){let a=i*Math.PI/6;sphere(p,.09,lit,x+Math.sin(a)*r*.72,y+Math.cos(a)*r*.72,z+.3,.7)}}
 function wheel(p,r,x,y,z){torus(p,r,.3,gold,x,y,z);for(let i=0;i<10;i++){let a=i*Math.PI/5;let sp=box(p,r*2,.14,.2,gold,x,y,z);sp.rotation.z=a;let tooth=box(p,.5,.7,.55,gold,x+Math.cos(a)*r,y+Math.sin(a)*r,z);tooth.rotation.z=a}}
@@ -63,13 +63,13 @@ function special(p,t,w,h,d,c,r){
  case 'bell':{box(p,w,h*.57,d,c,0,h*.285);tower(p,-w*.36,0,2.7,h,c,r);tower(p,w*.36,0,2.1,h*.8,c,r);pitched(p,w+1,d+1,4,h*.57,r);torus(p,2.2,.32,gold,0,h*.74,d/2+.2);cylinder(p,1.2,1.7,2,gold,0,h*.75,d/2+.2,12);break;}
  case 'cocoa':{cylinder(p,w*.42,w*.46,h*.75,c,0,h*.375,0,16);ring(p,w*.48,h*.75,gold,.5);dome(p,w*.45,h*.76,r,.45);let handle=torus(p,3,.7,gold,w*.5,h*.4,0);handle.rotation.y=Math.PI/2;line(p,[[-2,h+1,0],[-3,h+3,0],[-1,h+5,0]],'#adc8cf',.25);break;}
  case 'fold':{box(p,w,h*.6,d,c,0,h*.3);for(let i=0;i<3;i++){let rf=box(p,w*.48,.45,d+1,r,(i-1)*w*.32,h*.75+(i===1?1.5:0));rf.rotation.z=i===1?.5:-.5;}box(p,w*.4,h*.35,d*.5,c,-w*.4,h*.7,0);break;}
- case 'theater':{cylinder(p,w*.5,w*.52,h*.65,c,0,h*.325,0,20);dome(p,w*.55,h*.65,r,.7);for(let i=-2;i<=2;i++)cylinder(p,.4,.45,h*.65,gold,i*2.8,h*.325,d*.5);star(p,2.2,gold,0,h+1,0,.7);balcony(p,w*.85,7,d*.55);break;}
+ case 'theater':{cylinder(p,w*.5,w*.52,h*.65,c,0,h*.325,0,20);dome(p,w*.55,h*.65,r,.7);for(let i=-2;i<=2;i++)cylinder(p,.4,.45,h*.65+.1,gold,i*2.8,h*.325+.05,d*.5);star(p,2.2,gold,0,h+1,0,.7);balcony(p,w*.85,7,d*.55);break;}
  case 'violin':{box(p,w*.55,h*.72,d,c,0,h*.36);cylinder(p,w*.38,w*.38,h*.45,c,0,h*.225,0,16);tower(p,-3,-2,2.2,h,c,r);pitched(p,w*.9,d+1,7,h*.6,r);line(p,[[3,h*.6,d/2+.1],[5,h*.8,d/2+.1],[3,h,d/2+.1]],gold,.35);break;}
  case 'lantern':{cylinder(p,w*.43,w*.5,h*.7,c,0,h*.35,0,8);cylinder(p,w*.56,w*.43,h*.18,lit,0,h*.79,0,8,.35);cone(p,w*.65,4,r,0,h*.98,0,8);for(let i=0;i<8;i++){let a=i*Math.PI/4;box(p,.23,h*.85,.23,gold,Math.cos(a)*w*.46,h*.45,Math.sin(a)*w*.46)}break;}
  case 'arcade':{box(p,w,h*.8,d,c,0,h*.4);for(let i=-2;i<=2;i++){let a=torus(p,1.55,.28,gold,i*3.1,h*.43,d/2+.2);box(p,2.5,3,.3,dark,i*3.1,1.5,d/2+.2);cone(p,2.5,4,r,i*3.1,h+1,0,4)}break;}
- case 'nest':{box(p,w*.7,h*.65,d,c,0,h*.325);pitched(p,w*1.1,d+2,7,h*.65,r);cylinder(p,2,2,.6,gold,-2,h*.78,d/2+1,12).rotation.x=Math.PI/2;sphere(p,1.5,dark,-2,h*.78,d/2+1.2);balcony(p,w*.7,5,d*.5);break;}
+ case 'nest':{box(p,w*.7,h*.65,d,c,0,h*.325);pitched(p,w*1.1,d+2,7,h*.65,r);cylinder(p,2,2,.6,gold,-2,h*.78,d/2+1,12).rotation.x=Math.PI/2;sphere(p,1.5,dark,-2,h*.78,d/2+1.2);balcony(p,w*.7+.4,5,d*.5);break;}
  case 'gift':{box(p,w,h,d,c,0,h/2);box(p,w+1.3,1.5,d+1.3,r,0,h);box(p,w*.17,h+.6,d+.3,gold,0,h/2);box(p,w+.3,h+.6,d*.15,gold,0,h/2);let b1=torus(p,3.8,.8,gold,-3,h+3,0);b1.scale.y=.62;b1.rotation.z=-.3;let b2=torus(p,3.8,.8,gold,3,h+3,0);b2.scale.y=.62;b2.rotation.z=.3;break;}
- case 'books':{for(let i=0;i<5;i++){let hh=h*(.5+i*.115);box(p,w/5-.12,hh,d,i%2?c:r,(i-2)*w/5,hh/2);box(p,w/5-.12,.35,d+.6,snow,(i-2)*w/5,hh+.1);for(let j=1;j<=3;j++)box(p,w/5-.4,.18,.3,gold,(i-2)*w/5,hh*j/4,d/2+.1)}break;}
+ case 'books':{for(let i=0;i<5;i++){let hh=h*(.5+i*.115);box(p,w/5-.12,hh,d,i%2?c:r,(i-2)*w/5,hh/2);box(p,w/5-.12,.35,d+.6,snow,(i-2)*w/5,hh+.175);for(let j=1;j<=3;j++)box(p,w/5-.4,.18,.3,gold,(i-2)*w/5,hh*j/4,d/2+.1)}break;}
  case 'crooked':{box(p,w,h*.6,d,c,0,h*.3);let up=group(p,-1.5,h*.6,0);up.rotation.z=-.15;box(up,w*.75,h*.24,d*.85,c,0,h*.12);let ro=cone(up,w*.75,h*.5,r,0,h*.43,0,4);ro.rotation.y=Math.PI/4;line(p,[[-4,h*.6,5],[-3,h*.8,5],[-1,h*1.03,5],[1,h*1.2,5]],gold,.2);break;}
  case 'sewing':{box(p,w,h*.8,d,c,0,h*.4);pitched(p,w+1,d+1,4,h*.8,r);cylinder(p,2,2,4,gold,-w*.35,h+2,-2);cylinder(p,3,3,.5,r,-w*.35,h+.2,-2);cylinder(p,3,3,.5,r,-w*.35,h+4,-2);torus(p,2.3,.2,gold,w*.3,h+3,0);break;}
  case 'gear':{box(p,w,h*.7,d,c,0,h*.35);box(p,w*.5,h*.3,d*.7,r,-w*.2,h*.85,-1);wheel(p,3.2,w*.27,h*.7,d/2+.3);wheel(p,2.2,-w*.17,h*.9,d/2+.3);cylinder(p,1,1,h*.8,gold,-w*.45,h*.7,-d*.3);dome(p,w*.27,h,r,.5);break;}
@@ -78,10 +78,21 @@ function special(p,t,w,h,d,c,r){
  case 'towers':{box(p,w,h*.55,d,c,0,h*.275);tower(p,-w*.32,0,3.6,h,c,r);tower(p,w*.32,0,2.7,h*.75,r,c);box(p,w*.7,2.5,d*.7,gold,0,h*.62,0);clock(p,0,h*.45,d/2+.3,2.3);break;}
  case 'ship':{let sh=new THREE.Shape();sh.moveTo(-w*.55,-d*.2);sh.lineTo(-w*.3,d*.5);sh.lineTo(w*.42,d*.5);sh.lineTo(w*.65,0);sh.lineTo(w*.35,-d*.5);sh.lineTo(-w*.35,-d*.5);sh.closePath();let hull=mesh(p,new THREE.ExtrudeGeometry(sh,{depth:h*.4,bevelEnabled:false}),c);hull.rotation.x=-Math.PI/2;box(p,w*.7,h*.4,d*.7,c,0,h*.6);box(p,w*.42,h*.25,d*.45,r,-2,h*.92);line(p,[[-w*.5,h*.45,0],[w*.55,h*.45,0]],gold,.3);cylinder(p,.2,.2,h*.8,gold,4,h*.85,0);garland(p,[-w*.5,h*.55,0],[4,h*1.25,0],lit,1);garland(p,[4,h*1.25,0],[w*.6,h*.5,0],lit,1);break;}
  case 'spiral':{for(let i=0;i<7;i++){let q=group(p,Math.sin(i*.6)*2,i*h/7,Math.cos(i*.6)*1.5,i*.15);box(q,w*(1-i*.045),h/7,d*(1-i*.045),c,0,h/14);box(q,w*(1-i*.045)+1,.35,d*(1-i*.045)+1,snow,0,h/7)}cone(p,4,6,r,1,h+3,0,10);break;}
- case 'arch':{box(p,w*.28,h,d,c,-w*.36,h/2);box(p,w*.28,h,d,c,w*.36,h/2);box(p,w,h*.25,d,r,0,h*.88);let a=torus(p,w*.22,1.3,gold,0,h*.48,d/2);a.scale.y=1.3;box(p,w*.35,h*.5,d*.8,c,0,h*.8);pitched(p,w+1,d+1,3,h,r);break;}
+ case 'arch':{
+  const beamHeight=h*.25,beamY=h*.88,postHeight=beamY-beamHeight/2;
+  for(const x of [-w*.36,w*.36])box(p,w*.28,postHeight,d,c,x,postHeight/2);
+  box(p,w,beamHeight,d,r,0,beamY);
+  let a=torus(p,w*.22,1.3,gold,0,h*.48,d/2);a.scale.y=1.3;box(p,w*.35,h*.5,d*.8,c,0,h*.8);pitched(p,w+1,d+1,3,h,r);break;}
  case 'pagoda':{for(let i=0;i<3;i++){let s=1-i*.21;box(p,w*s,h*.27,d*s,c,0,h*(i*.27+.135));let ro=cone(p,w*s*.8,h*.24,r,0,h*(i*.27+.33),0,4);ro.rotation.y=Math.PI/4;let sn=cone(p,w*s*.77,.7,snow,0,h*(i*.27+.25),0,4);sn.rotation.y=Math.PI/4}star(p,1.3,gold,0,h+2,0);break;}
  case 'lighthouse':{cylinder(p,w*.27,w*.47,h*.75,c,0,h*.375,0,16);cylinder(p,w*.45,w*.45,h*.15,lit,0,h*.825,0,12,.5);cone(p,w*.55,4,r,0,h*.96,0,12);for(let y=5;y<h*.75;y+=6)ring(p,w*(.47-y/h*.2),y,r,.7);ring(p,w*.5,h*.76,gold,.3);break;}
- case 'shell':{box(p,w,h*.4,d,c,0,h*.2);for(let i=-3;i<=3;i++){let pet=mesh(p,new THREE.SphereGeometry(w*.48,12,10,0,Math.PI,0,Math.PI/2),i%2?c:r,0,h*.4,0);pet.rotation.z=i*.18;pet.scale.set(.3,1.2,.65)}sphere(p,2.2,lit,0,h*.55,d*.5,.5);break;}
+ case 'shell':{
+  box(p,w,h*.4,d,c,0,h*.2);
+  // Separate the overlapping backs of the seven fan panels to avoid z-fighting.
+  for(let i=-3;i<=3;i++){
+   const pet=roofDome(p,w*.48,i%2?c:r,0,h*.4,i*.08,{segments:12,half:true});
+   pet.rotation.z=i*.18;pet.scale.set(.3,1.2,.65);
+  }
+  sphere(p,2.2,lit,0,h*.55,d*.5,.5);break;}
  case 'bridge':{box(p,w*.26,h*.7,d,c,-w*.37,h*.35);box(p,w*.26,h*.7,d,c,w*.37,h*.35);box(p,w,h*.4,d,c,0,h*.8);pitched(p,w+1,d+1,5,h,r);balcony(p,w*.9,h*.62,d*.5);break;}
  case 'observatory':{cylinder(p,w*.5,w*.52,h*.55,c,0,h*.275,0,20);dome(p,w*.56,h*.55,r,.75);line(p,[[0,h*.55,w*.56],[0,h*.93,w*.3],[0,h*1.02,0],[0,h*.93,-w*.3]],gold,.45);tower(p,-w*.47,-3,2,h*.7,c,r);ring(p,w*.52,h*.45,gold);break;}
  case 'crescent':{box(p,w*.65,h*.65,d,c,0,h*.325);let cr=torus(p,w*.45,1.6,gold,0,h*.83,0);cr.rotation.z=.5;star(p,2.2,lit,w*.2,h*.93,.2,.7);pitched(p,w*.7,d+1,4,h*.65,r);break;}
@@ -95,13 +106,25 @@ function special(p,t,w,h,d,c,r){
  case 'ginger':{box(p,w,h*.7,d,c,0,h*.35);pitched(p,w+2,d+2,7,h*.7,r);for(let i=-3;i<=3;i++){sphere(p,.65,snow,i*2,h*.72,d/2+1);sphere(p,.35,i%2?'#76bcb2':'#bc6178',i*2,h*.72+.4,d/2+1)}for(let i=0;i<5;i++){box(p,.4,h*.7,.4,snow,-w*.5+i*w/4,h*.35,d/2+.2)}break;}
  case 'macaron':{for(let i=0;i<3;i++){let yy=i*h*.3+h*.16;cylinder(p,w*.48,w*.48,h*.13,i%2?c:r,0,yy,0,20);dome(p,w*.49,yy+h*.065,i%2?c:r,.17);ring(p,w*.49,yy,lit,.3)}star(p,1.7,gold,0,h*1.07,0);break;}
  case 'bottle':{cylinder(p,w*.45,w*.5,h*.6,c,0,h*.3,0,16);cylinder(p,w*.22,w*.45,h*.2,c,0,h*.7,0,16);cylinder(p,w*.23,w*.23,h*.18,r,0,h*.89,0,12);cylinder(p,w*.28,w*.28,.8,gold,0,h*.99,0,12);sphere(p,2.2,lit,0,h*.48,d*.47,.4);break;}
- case 'waffle':{box(p,w,h*.75,d,c,0,h*.375);pitched(p,w+1,d+1,5,h*.75,r);for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)box(p,2.1,2.3,.5,r,i*2.8,3+j*3,d/2+.2);box(p,w+2,.5,d+2,snow,0,h*.75);break;}
+ case 'waffle':{box(p,w,h*.75,d,c,0,h*.375);pitched(p,w+1,d+1,5,h*.75,r);for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)box(p,2,2.3,.5,r,i*2.8,3+j*3,d/2+.2);box(p,w+2,.5,d+2,snow,0,h*.75);break;}
  case 'icecream':{cylinder(p,w*.44,w*.34,h*.65,c,0,h*.325,0,12);sphere(p,w*.49,r,0,h*.76,0);sphere(p,w*.39,snow,-1,h*.98,0);sphere(p,1.3,'#bc6178',-1,h*1.21,0);for(let i=-2;i<=2;i++){let rr=box(p,.2,h*.6,.2,gold,i*2,h*.32,d*.36);rr.rotation.z=.25}break;}
- case 'flower':{cylinder(p,w*.4,w*.47,h*.5,c,0,h*.25,0,16);for(let i=0;i<7;i++){let a=i*Math.PI*2/7,pet=mesh(p,new THREE.SphereGeometry(w*.29,12,8,0,Math.PI*2,0,Math.PI/2),r,Math.cos(a)*w*.28,h*.5,Math.sin(a)*w*.28);pet.scale.set(1,1.2,.58);pet.rotation.y=-a;line(p,[[Math.cos(a)*w*.55,h*.5,Math.sin(a)*w*.55],[Math.cos(a)*w*.25,h*.95,Math.sin(a)*w*.25],[0,h,0]],gold,.2)}sphere(p,2,gold,0,h,0,.6);break;}
- case 'greenhouse':{box(p,w,h*.55,d,c,0,h*.275);let ro=mesh(p,new THREE.CylinderGeometry(d*.5,d*.5,w,16,1,false,0,Math.PI),'#76a7a5',0,h*.55,0);ro.rotation.z=Math.PI/2;for(let x=-w*.5;x<=w*.5;x+=3){let arc=torus(p,d*.5,.2,gold,x,h*.55,0);arc.rotation.y=Math.PI/2}box(p,w,.25,d+1,snow,0,h*.55);for(let i=-2;i<=2;i++)pine(p,i*3,0,7);break;}
- case 'mushroom':{cylinder(p,w*.27,w*.36,h*.62,c,0,h*.31,0,12);dome(p,w*.65,h*.6,r,.65);ring(p,w*.65,h*.6,snow,.4);for(let i=0;i<9;i++){let a=i*2.4,rr=w*(.2+(i%3)*.12);sphere(p,.7,snow,Math.cos(a)*rr,h*.6+Math.sqrt(Math.max(1,(w*.65)**2-rr**2))*.65,Math.sin(a)*rr)}break;}
+ case 'flower':{cylinder(p,w*.4,w*.47,h*.5,c,0,h*.25,0,16);for(let i=0;i<7;i++){let a=i*Math.PI*2/7,pet=roofDome(p,w*.29,r,Math.cos(a)*w*.28,h*.5,Math.sin(a)*w*.28,{segments:12,rows:8,lining:'#74a9aa'});pet.scale.set(1,1.2,.58);pet.rotation.y=-a;line(p,[[Math.cos(a)*w*.55,h*.5,Math.sin(a)*w*.55],[Math.cos(a)*w*.25,h*.95,Math.sin(a)*w*.25],[0,h,0]],gold,.2)}sphere(p,2,gold,0,h,0,.6);break;}
+ case 'greenhouse':{box(p,w,h*.55,d,c,0,h*.275);let ro=mesh(p,new THREE.CylinderGeometry(d*.5,d*.5,w,16,1,false,0,Math.PI),'#76a7a5',0,h*.55,0);ro.rotation.z=Math.PI/2;for(let x=-w*.5;x<=w*.5;x+=3){let arc=torus(p,d*.5,.2,gold,x,h*.55,0);arc.rotation.y=Math.PI/2}box(p,w+.48,.25,d+1,snow,0,h*.55);for(let i=-2;i<=2;i++)pine(p,i*3,0,7);break;}
+ case 'mushroom':{
+  cylinder(p,w*.27,w*.36,h*.62,c,0,h*.31,0,12);
+  const cap=roofDome(p,w*.65,r,0,h*.6,0,{lining:'#e5b694'});
+  cap.scale.y=.65;
+  // Taper the gills from the stem to just inside the snowy rim.
+  for(let i=0;i<32;i++){
+   const spoke=group(cap,0,0,0,i*Math.PI/16);
+   const gill=cylinder(spoke,.055,.21,w*.36,'#aa8972',0,0,w*.44,6,.14);
+   gill.rotation.x=Math.PI/2;
+   gill.scale.z=2.2;
+  }
+  ring(p,w*.65,h*.6,snow,.4);
+  for(let i=0;i<9;i++){let a=i*2.4,rr=w*(.2+(i%3)*.12);sphere(p,.7,snow,Math.cos(a)*rr,h*.6+Math.sqrt(Math.max(1,(w*.65)**2-rr**2))*.65,Math.sin(a)*rr)}break;}
  case 'fan':{box(p,w,h*.56,d,c,0,h*.28);for(let i=-3;i<=3;i++){let pp=group(p,0,h*.53,0,i*.22);let roof=box(pp,w*.75,.4,d*.75,r,0,Math.abs(i)*.5);roof.rotation.z=i*.21;line(pp,[[-w*.38,.4,d*.37],[w*.38,.4,d*.37]],snow,.2)}star(p,1.5,gold,0,h+1,0);break;}
- case 'windmill':{cylinder(p,w*.32,w*.48,h*.8,c,0,h*.4,0,8);cone(p,w*.5,5,r,0,h*.9,0,8);for(let i=0;i<4;i++){let arm=group(p,0,h*.72,d*.4);arm.rotation.z=i*Math.PI/2+.3;box(arm,1,8,.4,gold,0,4,0);box(arm,2.5,5,.25,r,1,5,0);for(let j=0;j<4;j++)box(arm,2.5,.1,.4,snow,1,3+j,0)}break;}
+ case 'windmill':{cylinder(p,w*.32,w*.48,h*.8,c,0,h*.4,0,8);cone(p,w*.5,5,r,0,h*.9,0,8);for(let i=0;i<4;i++){let arm=group(p,0,h*.72,d*.4);arm.rotation.z=i*Math.PI/2+.3;box(arm,1,8,.4,gold,0,4,0);box(arm,2.5,5,.25,r,1,5,0);for(let j=0;j<4;j++)box(arm,2.62,.1,.5,snow,1,3+j,0)}break;}
  case 'teapot':{sphere(p,w*.47,c,0,h*.42,0);cylinder(p,w*.3,w*.38,h*.4,c,0,h*.2);dome(p,w*.4,h*.7,r,.35);sphere(p,.8,gold,0,h*.88,0);torus(p,3,.65,gold,w*.46,h*.5,0);line(p,[[-w*.35,h*.4,0],[-w*.6,h*.55,0],[-w*.65,h*.8,0]],c,1.3);ring(p,w*.43,h*.25,gold);break;}
  case 'terrace':{for(let i=0;i<4;i++){let ww=w*(1-i*.18);box(p,ww,h*.25,d*(1-i*.12),c,i*.6,h*(i*.25+.125));box(p,ww+1,.35,d*(1-i*.12)+1,snow,i*.6,h*(i+1)*.25);for(let j=-1;j<=1;j++){sphere(p,1.3,'#317566',j*ww*.3+i*.6,h*(i+1)*.25+.8,d*(1-i*.12)*.4);sphere(p,.25,gold,j*ww*.3+i*.6,h*(i+1)*.25+1.8,d*(1-i*.12)*.4,.8)}}break;}
  }
@@ -118,17 +141,17 @@ function decorate(p,t,w,h,d,c,r,index){
  box(p,4.3,.35,2.2,snow,0,.2,localZ+.4);
  for(const x of [-1.36,1.36])box(p,.16,4.55,.2,gold,x,2.32,localZ-.12);
  box(p,2.88,.16,.2,gold,0,4.57,localZ-.12);
- for(const x of [-1.85,1.85]){box(p,.2,5,.25,gold,x,2.5,front+.1);sphere(p,.32,lit,x,5.2,front+.1,1.2)}
+ for(const x of [-1.85,1.85]){box(p,.2,5.1,.25,gold,x,2.55,front+.1);sphere(p,.32,lit,x,5.2,front+.1,1.2)}
  const rows=Math.max(1,Math.min(4,Math.floor(h*.68/4.5))),cols=Math.max(2,Math.min(4,Math.floor(w/3.5)));
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
   let x=(col-(cols-1)/2)*(w*.72/cols),y=6.5+row*4.1;if(y>h*.73||Math.abs(x)<1.9&&row===0)continue;
   let z=round?Math.sqrt(Math.max(1,(w*.45)**2-x*x))+.12:front;
   if(index%4===0){cylinder(p,.85,.85,.24,gold,x,y,z,12).rotation.x=Math.PI/2;cylinder(p,.65,.65,.28,lit,x,y,z+.15,12,.7).rotation.x=Math.PI/2}
-  else{box(p,1.7,2.25,.35,gold,x,y,z);box(p,1.38,1.95,.4,lit,x,y,z+.1,.65);box(p,.12,2,.45,r,x,y,z+.33);box(p,1.4,.12,.45,r,x,y,z+.33);box(p,2.1,.22,.8,snow,x,y-1.22,z+.2)}
+  else{box(p,1.7,2.25,.35,gold,x,y,z);box(p,1.38,1.95,.4,lit,x,y,z+.1,.65);box(p,.12,2,.45,r,x,y,z+.33);box(p,1.44,.12,.45,r,x,y,z+.33);box(p,2.1,.22,.8,snow,x,y-1.22,z+.2)}
  }
  // Side windows and timber ribs remain visible from winding side streets.
  for(const side of [-1,1])for(let i=0;i<3;i++){let x=side*(w*.5+.12),z=(i-1)*d*.27;if(!round){box(p,.25,2.2,1.7,gold,x,5.2,z);box(p,.3,1.8,1.35,lit,x+side*.12,5.2,z,.5);box(p,.35,.18,2,snow,x,4,z)}}
- if(!round){for(const x of [-w*.48,w*.48])box(p,.22,Math.min(h*.66,15),.25,gold,x,Math.min(h*.66,15)/2,front);box(p,w+.4,.3,.6,snow,0,h*.64,front)}
+ if(!round){for(const x of [-w*.48,w*.48])box(p,.22,Math.min(h*.66,15),.25,gold,x,Math.min(h*.66,15)/2,front);box(p,w+.4,.3,.6,snow,0,h*.64,front-.16)}
  wreath(p,index%2?-w*.27:w*.26,Math.max(4.5,Math.min(h*.45,9)),front+.65,.8+index%3*.15);
  if(index%3===0)balcony(p,w*.55,Math.min(10,h*.57),front,gold);
  garland(p,[-w*.45,7.8,front+.5],[w*.45,7.8,front+.5],lit,.65);

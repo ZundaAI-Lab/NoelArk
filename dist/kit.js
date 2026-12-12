@@ -6,6 +6,20 @@ export function mat(color,glow=0,metal=0){let key=[color,glow,metal].join(':');i
 export function mesh(parent,geo,color,x=0,y=0,z=0,glow=0){let m=new THREE.Mesh(geo,typeof color==='object'?color:mat(color,glow));m.position.set(x,y,z);parent.add(m);return m}
 export function box(p,w,h,d,c,x=0,y=0,z=0,g=0){return mesh(p,new THREE.BoxGeometry(w,h,d),c,x,y,z,g)}
 export function sphere(p,r,c,x=0,y=0,z=0,g=0){return mesh(p,new THREE.SphereGeometry(r,10,7),c,x,y,z,g)}
+// Close the equator in local space so its outline follows the roof's scale and tilt.
+export function roofDome(parent,radius,color,x,y,z,{segments=16,rows=10,half=false,lining='#aa8972'}={}){
+ const span=half?Math.PI:Math.PI*2;
+ const roof=mesh(parent,new THREE.SphereGeometry(radius,segments,rows,0,span,0,Math.PI/2),color,x,y,z);
+ // A little reflected light keeps the eaves readable against the night sky.
+ const underside=mesh(roof,new THREE.CircleGeometry(radius,segments,0,span),lining,0,0,0,.14);
+ underside.rotation.x=Math.PI/2;
+ if(half){
+  // A shell panel is cut along the vertical diameter as well as the equator.
+  const back=mesh(roof,new THREE.CircleGeometry(radius,rows*2,0,Math.PI),roof.material);
+  back.rotation.y=Math.PI;
+ }
+ return roof;
+}
 export function cylinder(p,rt,rb,h,c,x=0,y=0,z=0,n=12,g=0){return mesh(p,new THREE.CylinderGeometry(rt,rb,h,n),c,x,y,z,g)}
 export function cone(p,r,h,c,x=0,y=0,z=0,n=12){return cylinder(p,0,r,h,c,x,y,z,n)}
 export function torus(p,r,t,c,x=0,y=0,z=0,g=0){return mesh(p,new THREE.TorusGeometry(r,t,5,32),c,x,y,z,g)}

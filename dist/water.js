@@ -9,7 +9,10 @@ export function createWaterSurface(geometry,{height=.12,kind='canal',center=[0,0
   vertexShader:`varying vec3 waterWorld; varying vec2 waterUv; varying vec4 mirrorCoord;
    uniform mat4 reflectionMatrix;
    #include <fog_pars_vertex>
+   #include <common>
+   #include <logdepthbuf_pars_vertex>
    void main(){vec4 world=modelMatrix*vec4(position,1.0);waterWorld=world.xyz;waterUv=uv;mirrorCoord=reflectionMatrix*world;vec4 mvPosition=viewMatrix*world;gl_Position=projectionMatrix*mvPosition;
+   #include <logdepthbuf_vertex>
    #include <fog_vertex>
    }`,
   fragmentShader:`uniform float time; uniform float pool; uniform float hasReflection;uniform vec2 poolCenter;uniform vec2 opening;
@@ -32,7 +35,9 @@ export function createWaterSurface(geometry,{height=.12,kind='canal',center=[0,0
      +sin(dot(p,vec2(1.84,.67))-time*1.13+sin(p.y*.21))*.026*detail
      +sin(dot(p,vec2(-2.73,2.15))+time*1.52)*.012*detail;
    }
+   #include <logdepthbuf_pars_fragment>
    void main(){
+     #include <logdepthbuf_fragment>
     vec2 p=waterWorld.xz;
     float edge=mix(min(waterUv.y,1.0-waterUv.y)*15.0,(1.0-length(waterUv-.5)*2.0)*12.0,pool);
     if(dot(opening,opening)>.5){vec2 relative=p-poolCenter;float along=dot(relative,opening);float side=abs(dot(relative,vec2(-opening.y,opening.x)));edge=mix(edge,7.5-side,smoothstep(4.0,9.8,along));}

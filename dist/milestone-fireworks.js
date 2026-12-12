@@ -17,6 +17,8 @@ const vertexShader=`
   uniform vec2 crownFade;
   varying vec3 vColor;
   varying float vAlpha;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   void main(){
     float lag=sparkle.x;
     float t=age-motion.w-lag;
@@ -47,13 +49,16 @@ const vertexShader=`
     if(rocket<.5)vAlpha*=smoothstep(crownFade.x,crownFade.y,(modelMatrix*vec4(p,1.0)).y);
     vec4 mv=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*mv;
+    #include <logdepthbuf_vertex>
     gl_PointSize=clamp(pixelScale*sparkle.y*(.7+tail*.6)/max(1.0,-mv.z),1.0,32.0);
   }
 `;
 const fragmentShader=`
   varying vec3 vColor;
   varying float vAlpha;
+  #include <logdepthbuf_pars_fragment>
   void main(){
+    #include <logdepthbuf_fragment>
     float r=length(gl_PointCoord-.5)*2.0;
     if(r>1.0||vAlpha<.003)discard;
     float halo=exp(-r*r*5.0)*(1.0-smoothstep(.65,1.0,r));

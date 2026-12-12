@@ -7,7 +7,7 @@ export const pairs=[
  ['雪の街を歩き、星のツリーの中の遊園地へ。ロボットたちと過ごす、ひと夜のクリスマス。','Explore a snowy city and an amusement park inside a star-lit tree. Spend a Christmas night with its robot visitors.'],
  ['3Dクリスマス都市','3D Christmas city'],['街に、灯りをともしています','Lighting up the city'],
  ['音楽をオン','Turn music on'],['音楽をオフ','Turn music off'],['音楽 ON','Music ON'],['音楽 OFF','Music OFF'],['音 ON','Sound ON'],['音 OFF','Sound OFF'],
- ['画質を切り替え','Change graphics quality'],['高画質','High quality'],['軽量','Low detail'],['街の地図','City map'],
+ ['降雪','Snowfall'],['画質を切り替え','Change graphics quality'],['高画質','High quality'],['軽量','Low detail'],['街の地図','City map'],
  ['降雪 · −2°','SNOWFALL · −2°'],['冬のパスポート','WINTER PASSPORT'],['街の思い出','City memories'],
  ['街じゅうに、小さな奇跡','A LITTLE WONDER, EVERYWHERE'],['この街の真ん中に、','At the heart of this city,'],['ひとつの奇跡。','a little wonder awaits.'],
  ['星をまとった大きなツリー。','A towering tree dressed in stars.'],['その中には、眠らない遊園地。','Inside, an amusement park that never sleeps.'],['今夜はロボットたちと、気ままな散歩を。','Wander freely with the robots tonight.'],

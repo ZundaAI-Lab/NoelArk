@@ -1,6 +1,7 @@
 import {BRIDGES,bridgeSections,bridgeHeight,bridgeElevation} from './bridge-surface.js';
 import {THREE,mat,mesh,box,sphere,cylinder,torus,line,group,seeded,pine,garland,star} from './kit.js';
 import {createStarSky} from './star-sky.js';
+import {createSnowfall} from './snowfall.js';
 import {createOuterHills} from './outer-hills.js';
 import {createWaterSurface} from './water.js';
 import {createWayfindingSign} from './wayfinding-signs.js';
@@ -161,14 +162,37 @@ export function buildTerrain(scene){
  for(let [x,z,rx,rz]of [[-175,-306,33,19],[153,-365,24,16],[343,167,30,17],[-218,326,32,14],[-372,85,20,27],[167,355,22,17]]){for(let j=0;j<4;j++)pine(root,x+(j-1.5)*7,z+Math.sin(j)*7,8+j*2);}
  for(let [x,z]of [[-27,72],[29,79],[-63,-56],[56,-65],[95,53],[-88,83]]){sphere(root,1.4,'#e0e5db',x,1.1,z);sphere(root,.95,'#e9eadf',x,2.9,z);cylinder(root,.8,.8,.2,'#224c4b',x,3.75,z,12);cylinder(root,.5,.5,.8,'#224c4b',x,4.1,z,12);sphere(root,.1,'#152e37',x-.3,3.1,z+.86);sphere(root,.1,'#152e37',x+.3,3.1,z+.86);box(root,.9,.23,1.65,'#ba5c67',x,2.5,z)}
  // Jagged distant mountains give the city an inhabited valley silhouette.
- for(let i=0;i<32;i++){let a=i/32*Math.PI*2,r=610+rand()*130,h=65+rand()*145;let m=cylinder(root,0,55+rand()*60,h,'#214458',Math.sin(a)*r,h/2-12,Math.cos(a)*r,5);m.rotation.y=rand()*5;cylinder(root,0,25,h*.35,'#7199ad',Math.sin(a)*r,h*.82-12,Math.cos(a)*r,5)}
+ for(let i=0;i<32;i++){
+  const a=i/32*Math.PI*2,r=610+rand()*130,h=65+rand()*145,base=55+rand()*60,turn=rand()*5;
+  const x=Math.sin(a)*r,z=Math.cos(a)*r,capHeight=h*.35,slopeHeight=h-capHeight,snowLine=base*.35;
+  // Both open sections meet at the same pentagon. No mountain face lies under the snow.
+  const slope=new THREE.CylinderGeometry(snowLine,base,slopeHeight,5,1,true);
+  const cap=new THREE.CylinderGeometry(0,snowLine,capHeight,5,1,true);
+  slope.translate(0,-Math.fround(slopeHeight/2),0);
+  cap.translate(0,Math.fround(capHeight/2),0);
+  mesh(root,slope,'#214458',x,slopeHeight-12,z).rotation.y=turn;
+  mesh(root,cap,'#7199ad',x,slopeHeight-12,z).rotation.y=turn;
+ }
  // Preserve the snow random stream while the sky uses its own catalog.
  for(let i=0;i<3600;i++)rand();
  const sky=createStarSky(scene);
  // The aurora appears through the gift milestone system at 50 gifts.
- const snowGeo=new THREE.BufferGeometry(),sp=new Float32Array(2800*3);for(let i=0;i<sp.length;i+=3){sp[i]=(rand()-.5)*900;sp[i+1]=rand()*180;sp[i+2]=(rand()-.5)*900}snowGeo.setAttribute('position',new THREE.BufferAttribute(sp,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:'#d7e9e4',size:.3,transparent:true,opacity:.65,depthWrite:false}));scene.add(snow);
+ const snowfall=createSnowfall(scene,rand);
  const sceneryRoots=[];root.traverse(o=>{if(o.userData.sceneryObstacle)sceneryRoots.push(o);});
  const roads=[];root.traverse(o=>{if(o.userData.road)roads.push({...o.userData.road,closed:o.userData.closed});});
  const benchLayout={plazas:newRoutes.map(r=>({x:r.x,z:r.z,radius:22,name:r.name,color:r.color})),outerWalks:outerWalks.map(points=>points.map(p=>p.slice())),promenade:{points:[[0,195],[2,153],[-1,107],[0,70],[0,36]],width:16}};
- return {root,sceneryRoots,roads,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,setQuality:sky.setQuality,update(t,dt){sky.update(t);for(let i=0;i<sp.length;i+=3){sp[i]+=Math.sin(t*.3+i)*dt*.6;sp[i+1]-=dt*(1+i%3*.25);if(sp[i+1]<0)sp[i+1]=170}snowGeo.attributes.position.needsUpdate=true;for(let i=0;i<72;i++){const phase=((t*.45+(i%6)/6)%1+1)%1,p=jets[Math.floor(i/6)].getPoint(phase);dropMatrix.makeTranslation(p.x,p.y,p.z);droplets.setMatrixAt(i,dropMatrix);}droplets.instanceMatrix.needsUpdate=true;},canalZ:x=>111+Math.sin(x*.025)*13};
+ return {
+  root,sceneryRoots,roads,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,
+  setSnowfall:snowfall.setEnabled,
+  setQuality(high){sky.setQuality(high);snowfall.setQuality(high);},
+  update(t,dt){
+   sky.update(t);snowfall.update(t,dt);
+   for(let i=0;i<72;i++){
+    const phase=((t*.45+(i%6)/6)%1+1)%1,p=jets[Math.floor(i/6)].getPoint(phase);
+    dropMatrix.makeTranslation(p.x,p.y,p.z);droplets.setMatrixAt(i,dropMatrix);
+   }
+   droplets.instanceMatrix.needsUpdate=true;
+  },
+  canalZ:x=>111+Math.sin(x*.025)*13
+ };
 }

@@ -51,7 +51,7 @@ test('storage reset removes facility badges and relocks milestone displays',()=>
  const events={};
  const context=vm.createContext({
   gifts:{get count(){return hasGift?1:0;},has:()=>hasGift,reload(){hasGift=false;reloads++;}},
-  milestones:{setCount:value=>count=value},syncGondolaMap(){},worldNeedsRender:false,
+  milestones:{setCount:value=>count=value,syncPreference:()=>false},syncGondolaMap(){},worldNeedsRender:false,
   giftMilestoneDialog:{refresh(){}},renderShopDirectory(){},
   document:{querySelectorAll:()=>[{dataset:{facility:'catch'},querySelector:()=>badge}]},
   window:{addEventListener:(name,fn)=>events[name]=fn},GIFT_STORAGE_KEY:'gifts',
@@ -59,7 +59,7 @@ test('storage reset removes facility badges and relocks milestone displays',()=>
   PASSPORT_STORAGE_KEY:'passport',stamps:new Set(['old']),
   readPassport(){passportReads++;return new Set();},refreshPassport(){passportRefreshes++;}
  });
- vm.runInContext(main.slice(main.indexOf('function refreshGiftMap(){')),context);
+ vm.runInContext(main.slice(main.indexOf('function refreshRewardControls(){')),context);
  assert.equal(count,1);
  events.storage({key:'gifts'});
  assert.equal(count,0);assert.equal(badge,null);assert.equal(buildingSyncs,1);

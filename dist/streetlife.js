@@ -1,4 +1,4 @@
-import {THREE,mesh,box,sphere,cylinder,cone,torus,line,group,star,label,garland,pine} from './kit.js';
+import {THREE,mesh,box,sphere,roofDome,cylinder,cone,torus,line,group,star,label,garland,pine} from './kit.js';
 import {createWayfindingSign} from './wayfinding-signs.js';
 
 // Small, individually shaped market pavilions tuck into the gaps in the main town.
@@ -21,7 +21,18 @@ export function buildStreetLife(scene){
   if(type==='bonnet'){let m=sphere(g,3.2,c,0,5,0);m.scale.set(1,.6,.8);let s=sphere(g,3.1,snow,0,5.35,0);s.scale.set(1,.44,.8);torus(g,1.3,.26,gold,0,7,0);}
   if(type==='scallop'){for(let i=-2;i<=2;i++){let m=sphere(g,.85,i%2?c:snow,i*1.15,5.35,1.9);m.scale.z=.55}box(g,6,.25,4.5,c,0,5,0);for(let j=0;j<3;j++)cylinder(g,2.5-j*.6,2.5-j*.6,.6,c,0,5.6+j*.6,-.5,14);sphere(g,.4,'#cc6673',0,7.2,-.5)}
   if(type==='star'){cone(g,4,2.2,c,0,5.9,0,5);cone(g,3.7,1.6,snow,0,6.2,0,5);star(g,1.3,gold,0,8,0,.7);}
-  if(type==='glass'){let m=mesh(g,new THREE.SphereGeometry(3.2,12,8,0,Math.PI*2,0,Math.PI/2),c,0,5,0);m.scale.z=.75;for(let i=0;i<6;i++){let a=i*Math.PI/3;line(g,[[Math.sin(a)*3,5,Math.cos(a)*2.3],[Math.sin(a)*2.3,6.9,Math.cos(a)*1.7],[0,8.2,0]],gold,.09)}sphere(g,.3,lit,0,8.5,0,.7)}
+  if(type==='glass'){
+   const m=roofDome(g,3.2,c,0,5,0,{segments:12,rows:8,lining:'#74a9aa'});
+   m.scale.z=.75;
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    const rib=group(m,0,0,0,a);
+    box(rib,.075,.09,3.12,gold,0,-.035,1.56,.18);
+    line(g,[[Math.sin(a)*3,5,Math.cos(a)*2.3],[Math.sin(a)*2.3,6.9,Math.cos(a)*1.7],[0,8.2,0]],gold,.09);
+   }
+   sphere(m,.19,lit,0,-.07,0,.7);
+   sphere(g,.3,lit,0,8.5,0,.7);
+  }
   if(type==='cloud'){for(let i=0;i<5;i++){let m=sphere(g,1.5,snow,(i-2)*1.25,5.3+Math.sin(i)*.35,0);m.scale.z=1.5}let stick=box(g,.15,1.5,.15,gold,0,7,0);star(g,.7,'#d9acb9',0,8,0,.3)}
   if(type==='piano'){box(g,6.3,.6,4.6,c,0,5,0);for(let i=0;i<12;i++){box(g,.48,.2,2,i%3===1?wood:snow,(i-5.5)*.5,5.45,1.5)}torus(g,.75,.17,gold,0,7,0);line(g,[[.7,7,0],[.7,9,0],[2,8.6,0]],gold,.17)}
   if(type==='envelope'){let sh=new THREE.Shape();sh.moveTo(-3,0);sh.lineTo(0,2);sh.lineTo(3,0);sh.lineTo(0,.8);sh.closePath();mesh(g,new THREE.ExtrudeGeometry(sh,{depth:4.5,bevelEnabled:false}),c,0,5,-2.25);line(g,[[-3,5.15,2.3],[0,7.15,2.3],[3,5.15,2.3]],snow,.18);sphere(g,.4,gold,0,5.6,2.4)}
@@ -34,7 +45,7 @@ export function buildStreetLife(scene){
  stalls.forEach(([x,z,name,c,type],i)=>{
   let angle=Math.atan2(-x,Math.max(15,Math.abs(z))*.05),g=group(root,x,.12,z,angle);
   g.userData.marketId='market-'+i;
-  box(g,6.3,.3,5.2,'#4d6470',0,.05,0);box(g,5.8,2.2,3.5,c,0,1.2,0);box(g,6.4,.23,4.5,wood,0,2.45,.35);box(g,6.4,.12,.45,snow,0,2.6,2.55);
+  box(g,6.3,.3,5.2,'#4d6470',0,.05,0);box(g,5.8,2.2,3.5,c,0,1.2,0);box(g,6.4,.23,4.5,wood,0,2.45,.35);box(g,6.5,.12,.45,snow,0,2.6,2.55);
   for(let a of [-2.65,2.65]){cylinder(g,.15,.19,5,wood,a,2.6,-1.7,7);sphere(g,.28,lit,a,4.5,1.7,1.2)}
   for(let k=-2;k<=2;k++){box(g,.09,2,.1,gold,k*1.1,1.3,1.81);box(g,.8,.4,.15,lit,k*1.1,1.2,1.9,.35)}
   roof(g,type,c);label(g,name,0,3.85,1.9,{size:.68,bg:c});garland(g,[-2.8,4.8,1.9],[2.8,4.8,1.9],lit,.45);

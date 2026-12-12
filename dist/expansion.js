@@ -62,7 +62,6 @@ const paths=[
  [[0,182],[10,215],[12,242],[16,260],[30,284],[40,300]]
 ];
 function horizontalRing(p,r,y,color=C.gold,t=.22,x=0,z=0){let o=torus(p,r,t,color,x,y,z);o.rotation.x=Math.PI/2;return o}
-function dome(p,r,y,color,stretch=.6){let o=mesh(p,new THREE.SphereGeometry(r,14,9,0,Math.PI*2,0,Math.PI/2),color,0,y,0);o.scale.y=stretch;return o}
 function triangularRoof(p,w,d,h,y,color){let s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(0,h);s.lineTo(w/2,0);s.closePath();mesh(p,new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),color,0,y,-d/2);for(let z of [-d/2,d/2])line(p,[[-w/2,y+.2,z],[0,y+h+.2,z],[w/2,y+.2,z]],C.snow,.22)}
 function rectangular(ctx,w,h,d,c,x=0,b=0,z=0){box(ctx.p,w,h,d,c,x,b+h/2,z);ctx.volumes.push({shape:'rect',w,h,d,x,b,z});return {w,h,d,x,b,z}}
 function rounded(ctx,r,h,c,x=0,b=0,z=0,n=12){cylinder(ctx.p,r,r,h,c,x,b+h/2,z,n);ctx.volumes.push({shape:'round',r,h,x,b,z});return {r,h,x,b,z}}
@@ -86,13 +85,13 @@ function sculpt(ctx,t,w,h,d,c,r){const p=ctx.p;
  case 'crane':{
   rectangular(ctx,w,11,d,c);rectangular(ctx,5,16,6,r,-5,11,-2);
   box(p,27,1.5,2,C.gold,2,27,-2);line(p,[[-5,27,-2],[-5,33,-2],[13,27,-2]],C.gold,.38);
-  line(p,[[-13,27,-2],[-5,33,-2]],r,.38);line(p,[[13,27,-2],[13,18,-2]],C.gold,.12);
+  line(p,[[-13,27,-2],[-5,33,-2]],r,.32);line(p,[[13,27,-2],[13,18,-2]],C.gold,.12);
   box(p,5,4,5,r,13,16,-2);box(p,5.4,.35,5.4,C.snow,13,18.2,-2);
   for(let x=-8;x<13;x+=3)line(p,[[x,26.3,-3],[x+3,27.7,-3]],r,.17);break;}
  case 'paddle':{
   rectangular(ctx,w,11,d,c);rectangular(ctx,w*.55,7,d*.8,r,-3,11,-1);
-  for(let z of [-d*.5-.8,d*.5+.8]){wheel(p,7,3,10,z);for(let j=0;j<12;j++){let a=j*Math.PI/6,b=box(p,2.5,1.1,1.3,c,3+Math.cos(a)*7,10+Math.sin(a)*7,z);b.rotation.z=a}}
-  triangularRoof(p,w*.65,d,4,18,r);break;}
+  for(let z of [-d*.5-.8,d*.5+.8]){wheel(p,7,3,10,z);for(let j=0;j<12;j++){let a=j*Math.PI/6,b=box(p,2.4,1.1,1.3,c,3+Math.cos(a)*7,10+Math.sin(a)*7,z);b.rotation.z=a}}
+  triangularRoof(p,w*.65,d+.4,4,18,r);break;}
  case 'submarine':{
   rectangular(ctx,w*.8,7,d*.75,c);let hull=sphere(p,6,r,0,10,0);hull.scale.set(2.1,1,.85);
   rounded(ctx,3,5,c,0,13,0);line(p,[[0,18,0],[0,23,0],[3,23,0]],C.gold,.6);
@@ -103,7 +102,10 @@ function sculpt(ctx,t,w,h,d,c,r){const p=ctx.p;
   for(let z of [-d*.52,d*.52])line(p,[[-w*.5,11,z],[w*.5,11,z]],C.gold,.2);box(p,3,11,3,r,w*.3,15,-d*.3);box(p,4,.4,4,C.snow,w*.3,20.5,-d*.3);break;}
  case 'pipeworks':{
   rectangular(ctx,w,11,d,c);rectangular(ctx,w*.65,8,d*.7,r,-2,11,-1);
-  for(let i=0;i<7;i++){let x=(i-3)*2,hh=8+6*Math.sin(i*.7+1)**2;line(p,[[x,9,0],[x,19+hh,0],[x+1,20+hh,0],[x+2,20+hh,0]],i%2?C.gold:r,.6);horizontalRing(p,.72,14,C.gold,.15,x,0)}
+  for(let i=0;i<7;i++){const x=(i-3)*2,z=i%2?.12:-.12,hh=8+6*Math.sin(i*.7+1)**2;
+   line(p,[[x,9,z],[x,19+hh,z],[x+1,20+hh,z],[x+2,20+hh,z]],i%2?C.gold:r,.6);
+   horizontalRing(p,.72,14,C.gold,.15,x,z);
+  }
   for(let x=-6;x<=6;x+=2)box(p,.75,5,.7,C.gold,x,4,d*.55);break;}
  case 'compass':{
   rounded(ctx,w*.5,13,c,0,0,0,8);cylinder(p,w*.58,w*.5,3,r,0,14.5,0,8);horizontalRing(p,w*.57,16,C.gold,.35);
@@ -151,13 +153,13 @@ function sculpt(ctx,t,w,h,d,c,r){const p=ctx.p;
   for(let i=0;i<13;i++){let y=10+i*1.8,a=i*.72;line(p,[[Math.cos(a)*6,y,Math.sin(a)*6],[-Math.cos(a)*6,y,-Math.sin(a)*6]],C.gold,.2);sphere(p,.4,C.light,Math.cos(a)*6,y,Math.sin(a)*6,.8)}horizontalRing(p,8.3,10,C.snow,.3);break;}
  case 'rocket':{
   rectangular(ctx,w,8,d,c);rounded(ctx,4.6,17,C.snow,0,8,0,12);cone(p,4.6,9,r,0,29.5,0,12);horizontalRing(p,4.7,20,C.gold,.35);
-  for(let i=0;i<4;i++){let q=group(p,0,8,0,i*Math.PI/2),sh=new THREE.Shape();sh.moveTo(3,0);sh.lineTo(9,0);sh.lineTo(4,12);sh.closePath();mesh(q,new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:false}),r,0,0,-.4)}
+  for(let i=0;i<4;i++){let q=group(p,0,8.08,0,i*Math.PI/2),sh=new THREE.Shape();sh.moveTo(3,0);sh.lineTo(9,0);sh.lineTo(4,12);sh.closePath();mesh(q,new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:false}),r,0,0,-.4)}
   for(let y of [14,20]){torus(p,1.4,.25,C.gold,0,y,4.6);cylinder(p,1.1,1.1,.2,C.light,0,y,4.7,12,.7).rotation.x=Math.PI/2}break;}
  case 'kaleido':{
   rounded(ctx,9,9,c,0,0,0,8);for(let i=0;i<4;i++){let q=group(p,0,9+i*4,0,i*.19);cylinder(q,8-i*.8,9-i*.8,4,i%2?c:r,0,2,0,8);let ring=torus(q,8.8-i*.8,.25,C.gold,0,4,0);ring.rotation.x=Math.PI/2;for(let j=0;j<8;j++){let a=j*Math.PI/4;star(q,.6,C.light,Math.sin(a)*(8-i*.8),2,Math.cos(a)*(8-i*.8),.6)}}break;}
  case 'piano':{
   rectangular(ctx,w*.75,11,d,c,-2);rounded(ctx,7,11,c,6,0,-1);let lid=box(p,w,1,d+2,r,-1,17,0);lid.rotation.z=-.35;line(p,[[8,11,5],[8,20,5]],C.gold,.3);
-  for(let i=0;i<16;i++){let x=-10+i*1.3;box(p,1.2,1.1,3,C.snow,x,8,d*.5+1.5);if(i%7!==2&&i%7!==6)box(p,.65,1.5,1.8,C.dark,x+.6,8.7,d*.5+.9)}break;}
+  for(let i=0;i<16;i++){let x=-10+i*1.3;box(p,1.2,1.1,3.1,C.snow,x,8,d*.5+1.45);if(i%7!==2&&i%7!==6)box(p,.65,1.5,2,C.dark,x+.6,8.7,d*.5+.8)}break;}
  case 'gramophone':{
   rectangular(ctx,w,11,d,c);cylinder(p,7,7,.8,C.dark,0,12,0,24);horizontalRing(p,5.5,12.5,C.gold,.2);line(p,[[5,12,0],[6,16,0],[4,20,0],[1,22,0]],C.gold,.6);
   let trumpet=group(p,0,23,0);trumpet.rotation.z=-.7;cylinder(trumpet,8,1.4,9,r,0,3,0,12);cylinder(trumpet,7.5,7.5,.2,C.dark,0,7.6,0,12);horizontalRing(trumpet,8,7.6,C.gold,.35);break;}
@@ -187,7 +189,7 @@ function sculpt(ctx,t,w,h,d,c,r){const p=ctx.p;
  }
 }
 
-function windowBay(p,x,y,z,angle,color){let q=group(p,x,y,z,angle);box(q,1.65,2.2,.32,C.gold);box(q,1.35,1.9,.37,C.light,0,0,.16,.6);box(q,.12,2,.43,color,0,0,.35);box(q,1.45,.12,.43,color,0,0,.35);box(q,2,.23,.75,C.snow,0,-1.2,.18)}
+function windowBay(p,x,y,z,angle,color){let q=group(p,x,y,z,angle);box(q,1.65,2.2,.32,C.gold);box(q,1.35,1.9,.37,C.light,0,0,.16,.6);box(q,.12,2,.43,color,0,0,.35);box(q,1.45,.12,.43,color,0,0,.35);box(q,2.08,.23,.75,C.snow,0,-1.2,.18)}
 function finishVolume(p,v,color){
  let rows=Math.min(3,Math.max(1,Math.floor(v.h/4.3)));
  for(let j=0;j<rows;j++){let y=v.b+2.7+j*(Math.max(1,v.h-5)/Math.max(1,rows-1));
@@ -206,8 +208,8 @@ function entrance(p,w,d,roof,name,type){
  box(p,3.2,4.6,.5,C.dark,0,2.3,localZ-.4);
  const hinge=createDoor(p,localZ,roof);
  box(p,4.7,.35,2.3,C.snow,0,.2,localZ+.3);
- for(const x of [-1.36,1.36])box(p,.16,4.55,.2,C.gold,x,2.32,localZ-.1);
- box(p,2.88,.16,.2,C.gold,0,4.57,localZ-.1);
+ for(const x of [-1.36,1.36])box(p,.16,4.55,.2,C.gold,x,2.32,localZ-.12);
+ box(p,2.88,.16,.2,C.gold,0,4.57,localZ-.12);
  const sign=createStoreSign(p,name,{doorZ:localZ,size:Math.min(1.9,w/7),color:roof,type});garland(p,[-w*.43,8,front+.5],[w*.43,8,front+.5],C.light,.75);
  for(let x of [-w*.44,w*.44]){box(p,.25,5,.25,C.gold,x,2.5,front);box(p,.7,1.1,.7,C.gold,x,5,front);box(p,.5,.85,.73,C.light,x,5,front,.75);cone(p,.6,.7,roof,x,5.9,front,4)}
  let back=group(p,0,0,0,Math.PI);garland(back,[-w*.4,7,front],[w*.4,7,front],C.light,.6);torus(back,1.3,.3,C.green,0,5.1,front+.2);star(back,.55,C.gold,0,3.9,front+.35,.5);

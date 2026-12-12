@@ -35,7 +35,9 @@ import {createAudio} from './audio.js';
 const $=s=>document.querySelector(s), scene=new THREE.Scene();
 scene.background=new THREE.Color('#10283c');scene.fog=new THREE.FogExp2('#163244',.0012);
 const camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.12,1800);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+// Keep centimetre-scale separation at the distant foothills and in aerial views.
+// World-space ShaderMaterials must use the same logdepthbuf chunks as standard materials.
+const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.info.autoReset=false;$('#world').appendChild(renderer.domElement);
 // Keep the directional sky fill and shadows independent of decorative sky objects.
 scene.add(new THREE.HemisphereLight('#c0e7ff','#26394b',1.1));const skyLight=new THREE.DirectionalLight('#bedbff',1.7);skyLight.position.set(-220,520,260);skyLight.castShadow=true;skyLight.shadow.mapSize.set(4096,4096);Object.assign(skyLight.shadow.camera,{left:-470,right:470,top:470,bottom:-470,near:10,far:1400});skyLight.shadow.bias=-.00015;skyLight.shadow.normalBias=.45;scene.add(skyLight);const warm=new THREE.DirectionalLight('#ffca9a',.8);warm.position.set(60,50,140);scene.add(warm);const fill=new THREE.PointLight('#ffc18a',300,100,1.4);fill.position.set(0,20,0);scene.add(fill);
@@ -68,7 +70,19 @@ const snowSculptureCollision=createVehicleWorldCollision(snowSculptures.roots);
 sceneryCollision=combineVehicleWorldCollisions([sceneryCollision,snowSculptureCollision]);
 worldCollision=combineVehicleWorldCollisions([worldCollision,snowSculptureCollision]);
 const merged=mergeStatic(scene);scene.traverse(o=>{if(o.isMesh&&!o.userData.water&&!o.material.map&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
-const composer=new EffectComposer(renderer);const renderPass=new RenderPass(scene,camera);composer.addPass(renderPass);const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.6,1.05);composer.addPass(bloom);composer.addPass(new OutputPass());
+const composer=new EffectComposer(renderer);
+const renderPass=new RenderPass(scene,camera);
+composer.addPass(renderPass);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.6,1.05);
+// The stock blur cuts off at one sigma, leaving a square around intense bursts.
+// Fit three sigmas into each half-kernel. The shader normalizes both passes.
+for(const material of bloom.separableBlurMaterials){
+ const weights=material.uniforms.gaussianCoefficients.value;
+ const sigma=(weights.length-.5)/3;
+ for(let i=0;i<weights.length;i++)weights[i]=Math.exp(-.5*(i/sigma)**2);
+}
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 let high=true,started=false,aerial=true,yaw=0,pitch=.12,nearest=null,ride=null,toastTimer,last=performance.now(),elapsed=0,frames=0,fps=60,frameAccum=0;
 const buildings=[...architecture.buildings,...expansion.buildings];
 const gifts=createGifts(ROOMS);
@@ -115,6 +129,25 @@ function beginRide(f){if(f.kind==='gondola'){const token=milestones.board(f.stat
 function endRide(){if(!ride)return;if(ride.id==='gondola'){const exit=milestones.disembark(ride.token);ride=null;keys.clear();nearest=null;if(exit){player.x=exit.x;player.z=exit.z;}$('#ride-panel')?.remove();snapCamera();updateHud();return;}if(elapsed-ride.start>5)award(ride.id,100);ride=null;$('#ride-panel')?.remove();pitch=.12;}
 function interact(){if(anyDialog()||!started||aerial||doorTransition)return;if(ride){endRide();return;}if(mobility.active){leaveVehicle();return}if(nearest?.kind==='vehicle'){enterVehicle(nearest.vehicle);return}if(interior){if(nearest?.kind==='exit')requestExit();else if(nearest?.kind==='exhibit')showExhibit(nearest.item);return}if(nearest?.kind==='door'){requestEntrance(nearest.building);return}if(ride){endRide();return}if(nearest){if(nearest.kind==='gondola'||['wheel','carousel','coaster'].includes(nearest.id))beginRide(nearest);else{keys.clear();arcade.open(nearest.id)}}}
 $('#start').onclick=start;$('#map-btn').onclick=showMap;$('#view-btn').onclick=switchView;$('#interaction').onclick=interact;$('#settings-btn').onclick=()=>{keys.clear();$('#settings-dialog').showModal()};$('#help-btn').onclick=()=>{keys.clear();$('#settings-dialog').close();$('#help-dialog').showModal()};$('#sound').onclick=()=>syncSound(audio.toggle());$('#quality').onclick=()=>{high=!high;terrain.setQuality(high);water.setQuality(high);milestones.setQuality(high);renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.65:1));composer.setPixelRatio(renderer.getPixelRatio());bloom.enabled=high;renderer.shadowMap.enabled=high;$('#quality').textContent=high?'高画質':'軽量';};
+const snowfallSwitch=$('#snowfall'),snowfallKey='noel-ark-snowfall';
+function loadSnowfall(){
+ let enabled=true;
+ try{enabled=localStorage.getItem(snowfallKey)!=='off';}catch{}
+ snowfallSwitch.checked=enabled;
+ terrain.setSnowfall(enabled);
+}
+loadSnowfall();
+snowfallSwitch.addEventListener('change',()=>{
+ const enabled=snowfallSwitch.checked;
+ terrain.setSnowfall(enabled);
+ try{
+  if(enabled)localStorage.removeItem(snowfallKey);
+  else localStorage.setItem(snowfallKey,'off');
+ }catch{/* The switch still works for this session. */}
+});
+window.addEventListener('storage',event=>{
+ if(event.key===snowfallKey||event.key===null)loadSnowfall();
+});
 $('#destinations').onclick=e=>{const shop=e.target.closest('[data-building]');if(shop){goToDoor(shop.dataset.building);return}let b=e.target.closest('[data-zone]');if(b)warp(+b.dataset.zone);let f=e.target.closest('[data-facility]');if(f){$('#map-dialog').close();window.noel.visit(f.dataset.facility);}};
 for(const id of ['map-dialog','help-dialog','settings-dialog']){$('#'+id+' .close').onclick=()=>$('#'+id).close();$('#'+id).addEventListener('click',e=>{if(e.target===$('#'+id)){$('#'+id).close()}})}
 window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&!anyDialog())e.preventDefault();if(e.repeat)return;if(e.code==='Escape'){keys.clear();if(anyDialog())return;if(interior)requestExit();else if(mobility.active&&!leaveVehicle())return;else if(ride)endRide();return}if(anyDialog()||doorTransition)return;keys.add(e.code);if(e.code==='KeyM')showMap();if(e.code==='KeyV')switchView();if(e.code==='KeyE')interact()});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{keys.clear();last=performance.now()});
@@ -150,7 +183,7 @@ const coasterPath=new THREE.CatmullRomCurve3([[-29,4,-24],[-21,9,-34],[-4,15,-36
 function updateCamera(dt){if(mobility.active){vehicleCamera();const s=mobility.active.state;vehicleCameraRig.update(vehicleCameraAnchor,targetPos,targetLook,camera.position,currentLook,dt,worldCollision,vehicleObstacles,Math.hypot(s.vx,s.vz,s.verticalSpeed));camera.lookAt(currentLook);return;}else if(ride?.id==='gondola'){const pose=milestones.ridePose(ride.token);if(!pose||pose.disembarkReady){endRide();return;}targetPos.copy(pose.eye);targetLook.copy(targetPos).add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*25,Math.sin(pitch)*25,-Math.cos(yaw)*Math.cos(pitch)*25));}else if(ride){let t=elapsed-ride.start;if(t>ride.duration){endRide();return}if(ride.id==='wheel'){let a=elapsed*.095;targetPos.set(-21-Math.sin(a)*13.5,18+Math.cos(a)*13.5-1.8,-7.5);targetLook.copy(targetPos).add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch)*25,Math.sin(pitch)*25,Math.cos(yaw)*Math.cos(pitch)*25))}else if(ride.id==='carousel'){let a=elapsed*.17;targetPos.set(21+Math.sin(a)*5.7,4.9+Math.sin(elapsed*1.7)*.42,4+Math.cos(a)*5.7);targetLook.set(21+Math.sin(a+.4)*18,6,4+Math.cos(a+.4)*18)}else{let p=coasterPath.getPointAt((elapsed*.035)%1),q=coasterPath.getPointAt((elapsed*.035+.022)%1);targetPos.copy(p).add(new THREE.Vector3(0,2,0));targetLook.copy(q).add(new THREE.Vector3(0,2,0));}}else if(aerial){let a=.5-yaw+(started?0:Math.sin(elapsed*.025)*.09),r=started?610:285;targetPos.set(Math.sin(a)*r,started?390:125,Math.cos(a)*r);targetLook.set(started?0:-23,started?23:37,0)}else{let bob=(keys.size?Math.sin(elapsed*8)*.06:0);targetPos.set(player.x,3.35+bob+(interior?0:terrain.elevation(player.x,player.z)),player.z);targetLook.copy(targetPos).add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*25,Math.sin(pitch)*25,-Math.cos(yaw)*Math.cos(pitch)*25))}let smooth=1-Math.exp(-dt*(ride?4.5:started?7:1.5));if(ride?.id==='gondola')camera.position.copy(targetPos);else camera.position.lerp(targetPos,smooth);if(ride?.id==='gondola')currentLook.copy(targetLook);else currentLook.lerp(targetLook,smooth);camera.lookAt(currentLook)}
 function updateHud(){renderer.domElement.dataset.fps=String(fps);renderer.domElement.dataset.position=JSON.stringify(player);renderer.domElement.dataset.interior=interiorBuilding?.id||'';renderer.domElement.dataset.vehicle=mobility.active?.type.id||'';renderer.domElement.dataset.altitude=String(mobility.active?.state.y||0);renderer.domElement.dataset.speed=String(mobility.active?.state.speed||0);renderer.domElement.dataset.drawCalls=String(renderer.info.render.calls);renderer.domElement.dataset.triangles=String(renderer.info.render.triangles);
  let n=null;if(interior){$('#district-name').textContent=interiorBuilding.name;$('#weather').textContent=describeInterior(interiorBuilding).title;const exitDistance=Math.hypot(player.x-interior.exit.x,player.z-interior.exit.z);if(exitDistance<4&&((interior.exit.x-player.x)*Math.sin(yaw)-(interior.exit.z-player.z)*Math.cos(yaw)>0||exitDistance<1.4))n={kind:'exit'};else{let dist=5;for(const item of interior.interactions){let d=Math.hypot(player.x-item.x,player.z-item.z);if(d<dist){dist=d;n={kind:'exhibit',item};}}}}
- else{let zone;if(Math.hypot(player.x,player.z)<50)zone='星樹の遊園地';else zone=zones.filter((_,i)=>i!==1).reduce((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)<Math.hypot(player.x-b.x,player.z-b.z)?a:b).name;$('#district-name').textContent=zone;$('#weather').textContent='SNOWFALL · −2°';let dist=11;for(const f of facilities){let d=Math.hypot(player.x-f.x,player.z-f.z);if(d<dist){dist=d;n=f;}}const b=findDoor();if(b&&(!n||Math.hypot(player.x-b.entrance.x,player.z-b.entrance.z)<dist))n={kind:'door',building:b};const v=mobility.nearest(player);if(v&&!mobility.active&&n?.kind!=='door'){const dx=v.state.x-player.x,dz=v.state.z-player.z,d=Math.hypot(dx,dz),front=dx*Math.sin(yaw)-dz*Math.cos(yaw);if((front>0||d<3)&&(!n||d<Math.hypot(player.x-n.x,player.z-n.z)))n={kind:'vehicle',vehicle:v};}const station=milestones.nearest(player);if(station&&n?.kind!=='door')n=station;}
+ else{let zone;if(Math.hypot(player.x,player.z)<50)zone='星樹の遊園地';else zone=zones.filter((_,i)=>i!==1).reduce((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)<Math.hypot(player.x-b.x,player.z-b.z)?a:b).name;$('#district-name').textContent=zone;$('#weather').textContent=snowfallSwitch.checked?'SNOWFALL · −2°':'−2°';let dist=11;for(const f of facilities){let d=Math.hypot(player.x-f.x,player.z-f.z);if(d<dist){dist=d;n=f;}}const b=findDoor();if(b&&(!n||Math.hypot(player.x-b.entrance.x,player.z-b.entrance.z)<dist))n={kind:'door',building:b};const v=mobility.nearest(player);if(v&&!mobility.active&&n?.kind!=='door'){const dx=v.state.x-player.x,dz=v.state.z-player.z,d=Math.hypot(dx,dz),front=dx*Math.sin(yaw)-dz*Math.cos(yaw);if((front>0||d<3)&&(!n||d<Math.hypot(player.x-n.x,player.z-n.z)))n={kind:'vehicle',vehicle:v};}const station=milestones.nearest(player);if(station&&n?.kind!=='door')n=station;}
  if(mobility.active){const v=mobility.active;$('#vehicle-speed').textContent=Math.round(Math.abs(v.state.speed)*3.6)+' km/h';$('#vehicle-altitude').textContent=v.type.mode==='fly'?Math.round(v.state.y)+' m':'';$('#vehicle-exit').setAttribute('aria-label',v.state.y>10?'着陸して降りる':'降りる');$('#vehicle-exit').title=v.state.y>10?'着陸して降りる':'降りる';$('#camera-label').textContent='';}nearest=n;$('#interaction-panel').hidden=!!mobility.active||!n||!started||aerial||anyDialog()||!!ride||!!doorTransition;if(n){$('#near-name').textContent=n.kind==='vehicle'?n.vehicle.type.name:n.kind==='door'?n.building.name:n.kind==='exit'?interiorBuilding.name:n.kind==='exhibit'?(n.item.experience?describeInterior(interiorBuilding).experienceTitle:n.item.name):(GAMES[n.id]?.title??n.name);$('#near-label').textContent=n.kind==='vehicle'||n.kind==='gondola'?'乗る':n.kind==='door'?'入る':n.kind==='exit'?'出る':n.kind==='exhibit'?(n.item.experience?'遊ぶ':'見る'):['wheel','carousel','coaster'].includes(n.id)?'乗る':'遊ぶ';}}
 let hudTick=0,worldNeedsRender=true;
 const gameDialog=$('#game-dialog');
@@ -238,20 +271,26 @@ function syncSound(on){$('#sound').innerHTML=`♪ <span>音楽 ${on?'ON':'OFF'}<
 // Travel is offered only on the map, after the line has opened. It never boards.
 let gondolaMapButton=null;
 function syncGondolaMap(){
- if(gifts.count<30&&!gondolaMapButton)return;
+ const active=milestones.isEnabled('gondola');
+ // A second tab can disable the gondola while this tab is riding it.
+ if(!active&&ride?.id==='gondola')endRide();
+ if(!active&&!gondolaMapButton)return;
  if(!gondolaMapButton){gondolaMapButton=document.createElement('button');gondolaMapButton.dataset.gondola='station';gondolaMapButton.innerHTML='<span class="dest-symbol" aria-hidden="true">◈</span><span><b>空中ゴンドラ</b></span>';gondolaMapButton.onclick=goToGondola;$('#destinations').append(gondolaMapButton);}
- gondolaMapButton.hidden=gifts.count<30;gondolaMapButton.style.display=gifts.count<30?'none':'';
+ gondolaMapButton.hidden=!active;gondolaMapButton.style.display=active?'':'none';
 }
 function goToGondola(){
- if(gifts.count<30||doorTransition)return;if(mobility.active&&!leaveVehicle())return;if(interior)leaveInteriorNow();if(ride)endRide();
+ if(!milestones.isEnabled('gondola')||doorTransition)return;if(mobility.active&&!leaveVehicle())return;if(interior)leaveInteriorNow();if(ride)endRide();
  const point=milestones.gondola?.inspect().exitPoint;if(!point)return;
  const previous={...player};player.x=point[0];player.z=point[2];resolveCollisions(previous);yaw=-Math.PI/2;pitch=.03;$('#map-dialog').close();if(!started)start();aerial=false;snapCamera();updateHud();
 }
 function giftBadge(collected){return collected?'<span class="gift-check" aria-label="プレゼント獲得済み">✓</span>':'';}
-const giftMilestoneDialog=installGiftMilestoneDialog({gifts,milestones});
+const giftMilestoneDialog=installGiftMilestoneDialog({gifts,milestones,onChange:refreshRewardControls});
+function refreshRewardControls(){
+ syncGondolaMap();worldNeedsRender=true;
+}
 function refreshGiftMap(){
  // Update the world first, then present its actual enabled state. No per-frame UI updates.
- milestones.setCount(gifts.count);syncGondolaMap();worldNeedsRender=true;
+ milestones.setCount(gifts.count);refreshRewardControls();
  giftMilestoneDialog.refresh();renderShopDirectory();
  for(const button of document.querySelectorAll('[data-facility]')){
   const existing=button.querySelector('.gift-check');
@@ -264,6 +303,7 @@ function refreshGiftMap(){
 }
 window.addEventListener('storage',e=>{
  if(e.key===GIFT_STORAGE_KEY||e.key===null){gifts.reload();rewardedBuildings.sync();refreshGiftMap();}
+ else if(milestones.syncPreference(e.key)){refreshRewardControls();giftMilestoneDialog.refresh();}
  if(e.key===PASSPORT_STORAGE_KEY||e.key===null){stamps=readPassport();refreshPassport();}
 });
 refreshGiftMap();

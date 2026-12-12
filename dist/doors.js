@@ -11,7 +11,7 @@ export function createDoor(parent,localZ,color='#5c6874'){
  // Recessed wood panels and raised brass borders remain legible when the door swings.
  for(const x of [.64,1.76]){
   box(hinge,.88,1.18,.08,color,x,.94,.125);
-  for(const side of [-1,1])box(hinge,.045,1.18,.045,gold,x+side*.44,.94,.18);
+  for(const side of [-1,1])box(hinge,.045,1.15,.045,gold,x+side*.44,.94,.18);
   for(const y of [.35,1.53])box(hinge,.9,.045,.045,gold,x,y,.18);
  }
  box(hinge,1.88,1.52,.06,glass,center,3.18,.125,.22);

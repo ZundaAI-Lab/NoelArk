@@ -91,17 +91,22 @@ export function createMilestoneNeonArt(scene,{terrain}={}){
     uniforms:{strength:{value:0}},
     vertexShader:`
       varying vec3 artColor; varying vec3 viewNormal; varying vec3 viewPosition;
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       void main(){
         vec4 local=instanceMatrix*vec4(position,1.0);
         vec4 view=modelViewMatrix*local;
         viewNormal=normalize(normalMatrix*mat3(instanceMatrix)*normal);
         viewPosition=view.xyz; artColor=instanceColor;
         gl_Position=projectionMatrix*view;
+        #include <logdepthbuf_vertex>
       }`,
     fragmentShader:`
       uniform float strength;
       varying vec3 artColor; varying vec3 viewNormal; varying vec3 viewPosition;
+      #include <logdepthbuf_pars_fragment>
       void main(){
+        #include <logdepthbuf_fragment>
         float facing=max(0.0,dot(normalize(viewNormal),normalize(-viewPosition)));
         gl_FragColor=vec4(artColor,pow(facing,2.4)*strength);
         #include <colorspace_fragment>

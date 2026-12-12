@@ -15,6 +15,8 @@ const vertexShader = /* glsl */`
   uniform float uHeight;
   varying vec2 vUv;
   varying float vFold;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   void main(){
     vUv=uv;
     float u=uv.x;
@@ -32,6 +34,7 @@ const vertexShader = /* glsl */`
     p.z+=22.0*broad+14.0*fold+6.0*fine+v*12.0*fold;
     vFold=.5+.5*fold;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+    #include <logdepthbuf_vertex>
   }
 `;
 
@@ -41,7 +44,9 @@ const fragmentShader = /* glsl */`
   uniform float uOpacity;
   varying vec2 vUv;
   varying float vFold;
+  #include <logdepthbuf_pars_fragment>
   void main(){
+    #include <logdepthbuf_fragment>
     float u=vUv.x;
     float v=vUv.y;
     float phase=uPhase;
