@@ -60,12 +60,22 @@ test('sweet customers show timeout before replacement and unattended service end
  for(let t=0;t<90&&!h.result;t+=.05)h.step(.05);
  assert.deepEqual(h.result,{score:0,detail:'0 / 9'});assert.ok(h.all.includes('時間切れ'));assert.ok(h.all.includes('×'));
 });
-test('all sweet orders remain achievable at the shorter deadline',()=>{
- const h=sweetHarness();let cooldown=0;
- for(let t=0;t<90&&!h.result;t+=.05){const visible=h.step(.05);cooldown-=.05;if(cooldown>0)continue;
-  const requests=visible.filter(v=>v.y===139),food=visible.find(v=>v.y===278&&v.x>30&&v.x<630&&requests.some(r=>r.s===v.s));
-  if(!food)continue;const target=requests.find(r=>r.s===food.s);
-  h.send('pointerdown',{x:food.x,y:270});h.send('pointerup',{x:target.x,y:120});cooldown=.35;
+test('all sweet orders remain achievable at the shorter deadline',t=>{
+ // Include belt sequences where always serving the leftmost match misses a deadline.
+ const random=t.mock.method(Math,'random');
+ for(let seed=0;seed<300;seed++){
+  random.mock.mockImplementation(randomFor(seed));
+  const h=sweetHarness();let cooldown=0;
+  for(let elapsed=0;elapsed<90&&!h.result;elapsed+=.05){
+   const visible=h.step(.05);cooldown-=.05;if(cooldown>0)continue;
+   const requests=visible.filter(v=>v.y===139);
+   const food=visible.find(v=>v.y===278&&v.x>30&&v.x<630&&requests.some(r=>r.s===v.s));
+   if(!food)continue;
+   const remaining=r=>Number(visible.find(v=>v.y===190&&Math.abs(v.x-r.x)<50).s.split(' ')[1]);
+   const target=requests.filter(r=>r.s===food.s).sort((a,b)=>remaining(a)-remaining(b))[0];
+   h.send('pointerdown',{x:food.x,y:270});h.send('pointerup',{x:target.x,y:120});cooldown=.35;
+  }
+  assert.deepEqual(h.result,{score:900,detail:'9 / 9'},'belt seed '+seed);
+  assert.ok(h.all.includes('お届け完了'));
  }
- assert.deepEqual(h.result,{score:900,detail:'9 / 9'});assert.ok(h.all.includes('お届け完了'));
 });
