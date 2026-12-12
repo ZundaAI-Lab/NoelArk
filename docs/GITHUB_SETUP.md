@@ -45,4 +45,8 @@ git archive --format=zip --prefix=NoelArk/ --output=../NoelArk_v01_00_00.zip v1.
 
 ワークフローは [.github/workflows/test.yml](../.github/workflows/test.yml) にあります。Node.jsのバージョンは [.node-version](../.node-version) で指定します。GitHub Actionsの参照先はコミットSHAで固定しています。
 
-Webサイトのデプロイ設定は含めていません。静的サイトとして配信する場合の対象は `dist/` です。
+## ブラウザー版の公開
+
+[本編](https://zundaai-lab.github.io/NoelArk/)と[評価画面](https://zundaai-lab.github.io/NoelArk/play-review.html)をGitHub Pagesで配信します。公開元はGitHub Actionsです。`main` へのpush後、WindowsとUbuntuのテストが両方成功すると、同じコミットの `dist/` の内容を公開します。Pull Requestとタグのpushではテストだけを実行します。
+
+画像、CSS、JavaScriptは `/NoelArk/` 以下で読み込めるように相対パスで指定してください。公開後は本編で散策を開始し、評価画面でゲームを選択できることを確認します。
