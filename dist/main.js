@@ -83,7 +83,7 @@ for(const material of bloom.separableBlurMaterials){
 }
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
-let high=true,started=false,aerial=true,yaw=0,pitch=.12,nearest=null,ride=null,toastTimer,last=performance.now(),elapsed=0,frames=0,fps=60,frameAccum=0;
+let started=false,aerial=true,yaw=0,pitch=.12,nearest=null,ride=null,toastTimer,last=performance.now(),elapsed=0,frames=0,fps=60,frameAccum=0;
 const buildings=[...architecture.buildings,...expansion.buildings];
 const gifts=createGifts(ROOMS);
 const rewardedBuildings=createRewardedBuildings(buildings,gifts);
@@ -92,7 +92,9 @@ const player={x:0,z:145};const keys=new Set(),targetPos=new THREE.Vector3(),targ
 const PASSPORT_STORAGE_KEY='noel-ark-passport';
 // Always read the latest stamps from storage so a deletion in another tab is not undone by this tab's stale copy.
 function readPassport(){let saved;try{saved=JSON.parse(localStorage.getItem(PASSPORT_STORAGE_KEY)||'[]')}catch{saved=[]}return new Set(Array.isArray(saved)?saved:[]);}
-const audio=createAudio();let stamps=readPassport();
+const musicSwitch=$('#sound');
+const audio=createAudio(enabled=>{musicSwitch.checked=enabled;});
+let stamps=readPassport();
 installDataReset({onOpen:()=>keys.clear()});
 const milestones=createGiftMilestones({scene,terrain,park,audio,buildings});
 sceneryCollision=combineVehicleWorldCollisions([sceneryCollision,milestones.collision]);
@@ -128,7 +130,17 @@ function switchView(){if(doorTransition||mobility.active)return;if(interior){req
 function beginRide(f){if(f.kind==='gondola'){const token=milestones.board(f.stationId);if(!token)return;ride={id:'gondola',token,start:elapsed,duration:Infinity};}else ride={id:f.id,start:elapsed,duration:f.id==='coaster'?24:30};keys.clear();$('#interaction-panel').hidden=true;let n=document.createElement('button');n.className='';n.id='ride-exit';n.innerHTML="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 4H4v16h6M9 12h12m-4-4 4 4-4 4\"/></svg>";n.classList.add('icon-button');n.setAttribute('aria-label','降りる');n.title='降りる';const panel=document.createElement('div');panel.id='ride-panel';panel.className='command-stack';panel.append(n);n.onclick=endRide;document.body.appendChild(panel);}
 function endRide(){if(!ride)return;if(ride.id==='gondola'){const exit=milestones.disembark(ride.token);ride=null;keys.clear();nearest=null;if(exit){player.x=exit.x;player.z=exit.z;}$('#ride-panel')?.remove();snapCamera();updateHud();return;}if(elapsed-ride.start>5)award(ride.id,100);ride=null;$('#ride-panel')?.remove();pitch=.12;}
 function interact(){if(anyDialog()||!started||aerial||doorTransition)return;if(ride){endRide();return;}if(mobility.active){leaveVehicle();return}if(nearest?.kind==='vehicle'){enterVehicle(nearest.vehicle);return}if(interior){if(nearest?.kind==='exit')requestExit();else if(nearest?.kind==='exhibit')showExhibit(nearest.item);return}if(nearest?.kind==='door'){requestEntrance(nearest.building);return}if(ride){endRide();return}if(nearest){if(nearest.kind==='gondola'||['wheel','carousel','coaster'].includes(nearest.id))beginRide(nearest);else{keys.clear();arcade.open(nearest.id)}}}
-$('#start').onclick=start;$('#map-btn').onclick=showMap;$('#view-btn').onclick=switchView;$('#interaction').onclick=interact;$('#settings-btn').onclick=()=>{keys.clear();$('#settings-dialog').showModal()};$('#help-btn').onclick=()=>{keys.clear();$('#settings-dialog').close();$('#help-dialog').showModal()};$('#sound').onclick=()=>syncSound(audio.toggle());$('#quality').onclick=()=>{high=!high;terrain.setQuality(high);water.setQuality(high);milestones.setQuality(high);renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.65:1));composer.setPixelRatio(renderer.getPixelRatio());bloom.enabled=high;renderer.shadowMap.enabled=high;$('#quality').textContent=high?'高画質':'軽量';};
+$('#start').onclick=start;$('#map-btn').onclick=showMap;$('#view-btn').onclick=switchView;$('#interaction').onclick=interact;$('#settings-btn').onclick=()=>{keys.clear();$('#settings-dialog').showModal()};$('#help-btn').onclick=()=>{keys.clear();$('#settings-dialog').close();$('#help-dialog').showModal()};
+musicSwitch.addEventListener('change',()=>{
+ if(musicSwitch.checked!==audio.isEnabled())audio.toggle();
+});
+$('#quality').addEventListener('change',event=>{
+ const high=event.currentTarget.checked;
+ terrain.setQuality(high);water.setQuality(high);milestones.setQuality(high);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.65:1));
+ composer.setPixelRatio(renderer.getPixelRatio());
+ bloom.enabled=high;renderer.shadowMap.enabled=high;
+});
 const snowfallSwitch=$('#snowfall'),snowfallKey='noel-ark-snowfall';
 function loadSnowfall(){
  let enabled=true;
@@ -266,7 +278,6 @@ const doorRay=new THREE.Raycaster(),doorMouse=new THREE.Vector2();renderer.domEl
 requestAnimationFrame(frame);setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading').remove(),750)},350);
 window.addEventListener('error',e=>{console.error('NOEL ARK',e.error);if($('#loading'))$('#load-text').textContent='読み込みに失敗しました。ページを再読み込みしてください。'});
 
-function syncSound(on){$('#sound').innerHTML=`♪ <span>音楽 ${on?'ON':'OFF'}</span>`;$('#sound').setAttribute('aria-label',on?'音楽をオフ':'音楽をオン');}
 
 // Travel is offered only on the map, after the line has opened. It never boards.
 let gondolaMapButton=null;

@@ -2,7 +2,7 @@
 // No recorded tracks, downloads, or audio are started on page load.
 import { compileScore, BGM_TEMPO, LOOP_BEATS } from './bgm-score.js';
 
-export function createAudio() {
+export function createAudio(onEnabledChange) {
   let context = null, master = null, instrumentBus = null, musicBus = null, gameBus = null;
   let enabled = false, timer = null, noiseBuffer = null;
   const voices = new Set();
@@ -81,7 +81,7 @@ export function createAudio() {
     if (includeGame) sustained.clear();
   }
   function stop() {
-    enabled = false; clearScheduler();
+    enabled = false; clearScheduler(); onEnabledChange?.(false);
     if (!context) return;
     const now = context.currentTime;
     master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0, now, .035);
@@ -89,8 +89,8 @@ export function createAudio() {
   }
   function toggle() {
     if (enabled) { stop(); return false; }
-    if (!init()) return false;
-    enabled = true;
+    if (!init()) { onEnabledChange?.(false); return false; }
+    enabled = true; onEnabledChange?.(true);
     context.resume().then(() => {
       if (!enabled) return;
       if (document.hidden) { context.suspend().catch(() => {}); return; }

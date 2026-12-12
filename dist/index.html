@@ -17,9 +17,23 @@
 <dialog id="game-dialog"><div class="dialog-head"><div><div class="eyebrow" id="game-kicker">NOËL ARCADE</div><h2 id="game-title"></h2></div><button class="close" aria-label="ゲームを閉じる">×</button></div><div id="game-body"></div></dialog>
 <dialog id="help-dialog"><div class="dialog-head"><h2>操作ガイド</h2><button class="close" aria-label="ガイドを閉じる">×</button></div><p>WASD / 矢印：移動　ドラッグ：見回す</p><p>E：使う　M：地図　V：視点　Esc：閉じる / 降りる</p><p>乗り物：W/S 加減速　A/D 旋回　B ブレーキ</p><p>飛行：Space 上昇　C 下降</p><p>タッチ：矢印で移動、スワイプで見回す</p></dialog>
 <dialog id="exhibit-dialog"><div class="dialog-head"><div><div class="eyebrow" id="exhibit-place"></div><h2 id="exhibit-title"></h2></div><button class="close" aria-label="展示の説明を閉じる">×</button></div><p id="exhibit-description"></p></dialog>
-<dialog id="settings-dialog"><div class="dialog-head"><h2>設定</h2><button class="close" aria-label="設定を閉じる">×</button></div><div class="settings-row"><label for="display-language">表示言語</label><div id="language-settings"></div></div><div class="settings-buttons"><button id="sound" aria-label="音楽をオン">♪ <span>音楽 OFF</span></button><button id="quality" title="画質を切り替え">高画質</button>
-<label class="snow-setting" for="snowfall">
- <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path id="snow-axis" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/><use href="#snow-axis" transform="rotate(60 12 12)"/><use href="#snow-axis" transform="rotate(120 12 12)"/></svg>
- <span>降雪</span><input id="snowfall" type="checkbox" role="switch" checked autocomplete="off">
+<dialog id="settings-dialog"><div class="dialog-head"><h2>設定</h2><button class="close" aria-label="設定を閉じる">×</button></div><div class="settings-row"><label for="display-language">表示言語</label><div id="language-settings"></div></div><div class="settings-buttons">
+<label class="setting-toggle" for="sound">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>
+ <span id="sound-label">音楽</span>
+ <span class="setting-value" id="sound-value"><span>OFF</span><span>ON</span></span>
+ <input id="sound" type="checkbox" role="switch" aria-labelledby="sound-label" autocomplete="off">
+</label>
+<label class="setting-toggle" for="quality">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m2 17 5-4 4 3 5-6 6 6"/></svg>
+ <span id="quality-label">画質</span>
+ <span class="setting-value" id="quality-value"><span>軽量</span><span>高画質</span></span>
+ <input id="quality" type="checkbox" role="switch" aria-labelledby="quality-label" aria-describedby="quality-value" checked autocomplete="off">
+</label>
+<label class="setting-toggle" for="snowfall">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path id="snow-axis" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/><use href="#snow-axis" transform="rotate(60 12 12)"/><use href="#snow-axis" transform="rotate(120 12 12)"/></svg>
+ <span id="snowfall-label">降雪</span>
+ <span class="setting-value" id="snowfall-value"><span>OFF</span><span>ON</span></span>
+ <input id="snowfall" type="checkbox" role="switch" aria-labelledby="snowfall-label" checked autocomplete="off">
 </label>
 <button id="help-btn" aria-label="操作ガイド">操作ガイド</button></div></dialog><script type="module" src="./main.js"></script></body></html>
