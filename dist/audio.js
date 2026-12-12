@@ -1,34 +1,15 @@
-// Original sixteen-bar winter miniature, synthesized locally after a gesture.
+// Original 64-bar soundtrack (bgm-score.js), synthesized locally after a gesture.
 // No recorded tracks, downloads, or audio are started on page load.
+import { compileScore, BGM_TEMPO, LOOP_BEATS } from './bgm-score.js';
+
 export function createAudio() {
   let context = null, master = null, instrumentBus = null, musicBus = null, gameBus = null;
-  let enabled = false, timer = null, nextTime = 0, step = 0;
+  let enabled = false, timer = null, noiseBuffer = null;
   const voices = new Set();
-  const beat = 60 / 74;
-  const chords = [
-    [50,57,62,66], [47,54,59,62], [43,55,59,62], [45,57,61,64],
-    [40,55,59,64], [43,55,59,66], [50,57,62,66], [45,57,61,64],
-    [47,54,59,66], [43,55,59,62], [50,57,62,66], [45,57,61,64],
-    [40,55,59,64], [43,55,59,62], [45,57,62,64], [50,57,62,66]
-  ];
-  const melody = [
-    [74,null,78,81,null,78,76,null],
-    [74,null,71,null,78,null,76,74],
-    [71,null,74,78,null,79,78,null],
-    [76,null,73,null,69,null,null,null],
-    [76,null,79,83,null,81,79,null],
-    [78,null,74,null,71,null,74,null],
-    [78,null,81,86,null,81,78,76],
-    [73,null,76,null,81,null,null,null],
-    [78,null,83,null,81,78,76,null],
-    [79,null,78,74,null,71,74,null],
-    [78,null,81,null,86,null,85,81],
-    [76,null,73,null,69,null,null,null],
-    [71,null,76,79,null,78,76,null],
-    [74,null,71,null,67,null,71,null],
-    [73,null,76,81,null,78,76,null],
-    [74,null,null,78,null,74,null,null]
-  ];
+  // The effects echo keeps the original tempo-synced timing of the town cues.
+  const echoBeat = 60 / 74;
+  const score = compileScore(), secondsPerBeat = 60 / BGM_TEMPO, loopSeconds = LOOP_BEATS * secondsPerBeat;
+  let cursor = 0, loopStart = 0;
   const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 
   function init() {
@@ -48,11 +29,12 @@ export function createAudio() {
       gameBus.connect(compressor);
       instrumentBus = context.createGain(); instrumentBus.gain.value = .6;
       instrumentBus.connect(master);
-      musicBus = context.createGain(); musicBus.gain.value=focused?0:1; musicBus.connect(instrumentBus);
+      musicBus = context.createGain(); musicBus.gain.value=focused?0:1;
+      connectMusic();
       // A low, filtered echo suggests an open snowy square without a long wash.
       const delay = context.createDelay(2), feedback = context.createGain();
       const wet = context.createGain(), lowpass = context.createBiquadFilter();
-      delay.delayTime.value = beat * .75; feedback.gain.value = .22; wet.gain.value = .19;
+      delay.delayTime.value = echoBeat * .75; feedback.gain.value = .22; wet.gain.value = .19;
       lowpass.type = 'lowpass'; lowpass.frequency.value = 2900;
       instrumentBus.connect(delay); delay.connect(lowpass); lowpass.connect(wet); wet.connect(master);
       lowpass.connect(feedback); feedback.connect(delay);
@@ -82,24 +64,12 @@ export function createAudio() {
 
   function schedule() {
     if (!enabled || !context || context.state !== 'running' || document.hidden) return;
-    // A delayed tab cannot create an unbounded backlog of missed notes.
-    if (nextTime < context.currentTime - .1) nextTime = context.currentTime + .05;
-    while (nextTime < context.currentTime + .18) {
-      const bar = Math.floor(step / 8) % 16, eighth = step % 8;
-      if (eighth === 0) {
-        chords[bar].forEach((note, i) => voice(note, nextTime, beat * 5, i === 0 ? .036 : .015, 'sine', .8, musicBus));
-      }
-      const note = melody[bar][eighth];
-      if (note !== null) bell(note, nextTime, eighth === 0 ? .085 : .062, musicBus);
-      // Sparse little glints, with room between each phrase.
-      if (eighth === 6 && bar % 4 === 2) bell(chords[bar][2] + 24, nextTime + .1, .025, musicBus);
-      step = (step + 1) % 128; nextTime += beat / 2;
-    }
+    scheduleMusic();
   }
 
   function clearScheduler() { if (timer !== null) clearInterval(timer); timer = null; }
   function beginScheduler() {
-    clearScheduler(); nextTime = context.currentTime + .12;
+    clearScheduler(); alignMusic();
     schedule(); timer = setInterval(schedule, 80);
   }
   function silenceVoices(includeGame = true) {
@@ -303,6 +273,214 @@ export function createAudio() {
       note.freq=freq;
     }
   }
+  // ---- Soundtrack engine ----------------------------------------------------
+  // Dry music runs to the master; a generated hall reverb gives the square its
+  // space. Without convolver support the music falls back to the effects echo.
+  function connectMusic() {
+    if (!context.createConvolver || !context.createBuffer) { musicBus.connect(instrumentBus); return; }
+    const level = context.createGain(); level.gain.value = 1.05;
+    const send = context.createGain(); send.gain.value = .34;
+    const reverb = context.createConvolver(), tone = context.createBiquadFilter();
+    reverb.buffer = hallImpulse(3.4);
+    tone.type = 'lowpass'; tone.frequency.value = 5200;
+    musicBus.connect(level); level.connect(master);
+    level.connect(send); send.connect(reverb); reverb.connect(tone); tone.connect(master);
+  }
+  function hallImpulse(seconds) {
+    const rate = context.sampleRate, length = Math.ceil(rate * seconds), predelay = Math.floor(rate * .022);
+    const impulse = context.createBuffer(2, length, rate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      let smooth = 0;
+      for (let i = predelay; i < length; i++) {
+        const t = (i - predelay) / (length - predelay);
+        // Darkens as it decays, like a snowy, soft-walled hall.
+        smooth += (Math.random() * 2 - 1 - smooth) * (.62 - .5 * t);
+        data[i] = smooth * Math.exp(-5.2 * t) * (1 - t);
+      }
+    }
+    return impulse;
+  }
+  function noise() {
+    if (!noiseBuffer && context.createBuffer) {
+      noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 2), context.sampleRate);
+      const samples = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuffer;
+  }
+  // One music note: its sources, filters and envelopes, released together.
+  function musicNote(pan = 0) {
+    const nodes = [], sources = [];
+    let out = musicBus;
+    if (context.createStereoPanner) {
+      const panner = context.createStereoPanner(); panner.pan.value = Math.max(-1, Math.min(1, pan));
+      panner.connect(musicBus); nodes.push(panner); out = panner;
+    }
+    const note = {
+      out,
+      gain() { const g = context.createGain(); g.gain.value = 0; nodes.push(g); return g; },
+      filter(type, frequency, q = .7) {
+        const f = context.createBiquadFilter(); f.type = type; f.frequency.value = frequency;
+        if (f.Q) f.Q.value = q; nodes.push(f); return f;
+      },
+      osc(type, frequency, at, detune = 0) {
+        const o = context.createOscillator(); o.type = type; o.frequency.value = frequency;
+        if (detune && o.detune) o.detune.value = detune;
+        sources.push(o); o.start(at); return o;
+      },
+      noise(at) {
+        const buffer = noise(); if (!buffer || !context.createBufferSource) return null;
+        const source = context.createBufferSource(); source.buffer = buffer;
+        sources.push(source); source.start(at, Math.random() * 1.5); return source;
+      },
+      // A gentle vibrato that arrives after the attack, shared by a note's oscillators.
+      vibrato(oscillators, at, cents) {
+        if (!oscillators.every(o => o.detune)) return;
+        const lfo = note.osc('sine', 5.1, at), depth = note.gain();
+        depth.gain.setValueAtTime(0, at); depth.gain.linearRampToValueAtTime(cents, at + .45);
+        lfo.connect(depth); for (const o of oscillators) depth.connect(o.detune);
+      },
+      finish(end) {
+        if (!sources.length) return;
+        const entry = { osc: { stop() { for (const source of sources) { try { source.stop(); } catch {} } } } };
+        voices.add(entry);
+        sources[0].onended = () => {
+          for (const node of [...sources, ...nodes]) { try { node.disconnect(); } catch {} }
+          voices.delete(entry);
+        };
+        for (const source of sources) source.stop(end);
+      }
+    };
+    return note;
+  }
+  // Attack, optional decay toward a sustain ratio until release, then fade out.
+  function envelope(param, at, attack, peak, releaseAt, release, sustain = 1) {
+    const top = Math.max(.0002, peak), held = Math.max(at + attack + .01, releaseAt);
+    param.setValueAtTime(0, at);
+    param.linearRampToValueAtTime(top, at + attack);
+    param.exponentialRampToValueAtTime(Math.max(.0001, top * sustain), held);
+    param.exponentialRampToValueAtTime(.0001, held + release);
+    return held + release;
+  }
+  const panFor = midi => ((midi * 7) % 11 - 5) / 12;
+  const instruments = {
+    pad(ev, at, seconds) {
+      const n = musicNote(panFor(ev.midi) * .9), f = hz(ev.midi), amp = n.gain();
+      const lowpass = n.filter('lowpass', 650, .5), attack = Math.min(.75, seconds * .35);
+      lowpass.frequency.setValueAtTime(650, at);
+      lowpass.frequency.linearRampToValueAtTime(1150 + 700 * ev.vel, at + attack);
+      for (const detune of [-8, 8]) n.osc('sawtooth', f, at, detune).connect(lowpass);
+      const sub = n.gain(); sub.gain.value = .3; n.osc('triangle', f / 2, at).connect(sub); sub.connect(lowpass);
+      lowpass.connect(amp); amp.connect(n.out);
+      n.finish(envelope(amp.gain, at, attack, .0105 * ev.vel, at + seconds, 1.15, .82) + .05);
+    },
+    celesta(ev, at) {
+      const n = musicNote(panFor(ev.midi) * .5), f = hz(ev.midi), peak = .072 * ev.vel;
+      let end = at;
+      for (const [ratio, amount, decay] of [[1, 1, 2.6], [2, .3, 1.15], [2.76, .085, .5], [5.4, .035, .2]]) {
+        if (f * ratio > 15000) continue;
+        const g = n.gain(); n.osc('sine', f * ratio, at).connect(g); g.connect(n.out);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak * amount, at + .004);
+        g.gain.exponentialRampToValueAtTime(.0001, at + decay); end = Math.max(end, at + decay);
+      }
+      n.finish(end + .05);
+    },
+    box(ev, at) {
+      const n = musicNote(panFor(ev.midi) * 1.2), f = hz(ev.midi), peak = .03 * ev.vel;
+      for (const [ratio, amount, decay] of [[1, 1, 1.5], [3, .1, .32], [5.95, .03, .09]]) {
+        const g = n.gain(); n.osc('sine', f * ratio, at).connect(g); g.connect(n.out);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak * amount, at + .003);
+        g.gain.exponentialRampToValueAtTime(.0001, at + decay);
+      }
+      n.finish(at + 1.55);
+    },
+    harp(ev, at) {
+      const n = musicNote(panFor(ev.midi)), f = hz(ev.midi), amp = n.gain(), lowpass = n.filter('lowpass', 2300);
+      n.osc('triangle', f, at).connect(lowpass);
+      const octave = n.gain(); octave.gain.value = .22; n.osc('sine', f * 2, at).connect(octave); octave.connect(lowpass);
+      lowpass.connect(amp); amp.connect(n.out);
+      amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(.034 * ev.vel, at + .004);
+      amp.gain.exponentialRampToValueAtTime(.0001, at + 1.9);
+      n.finish(at + 1.95);
+    },
+    flute(ev, at, seconds) {
+      const n = musicNote(-.12), f = hz(ev.midi), amp = n.gain();
+      const body = n.osc('triangle', f, at), overtone = n.gain(), air = n.osc('sine', f * 2, at);
+      overtone.gain.value = .16; air.connect(overtone);
+      body.connect(amp); overtone.connect(amp); amp.connect(n.out);
+      n.vibrato([body, air], at, 9);
+      const breath = n.noise(at);
+      if (breath) {
+        const band = n.filter('bandpass', f * 2, 1.4), puff = n.gain();
+        breath.connect(band); band.connect(puff); puff.connect(n.out);
+        puff.gain.setValueAtTime(0, at); puff.gain.linearRampToValueAtTime(.012 * ev.vel, at + .02);
+        puff.gain.exponentialRampToValueAtTime(.0001, at + .16);
+      }
+      n.finish(envelope(amp.gain, at, .07, .064 * ev.vel, at + seconds * .94, .24, .78) + .05);
+    },
+    strings(ev, at, seconds) {
+      const n = musicNote(.1), f = hz(ev.midi), amp = n.gain(), lowpass = n.filter('lowpass', 1500, .6);
+      lowpass.frequency.setValueAtTime(1300, at); lowpass.frequency.linearRampToValueAtTime(2500, at + .3);
+      const bows = [-10, 0, 10].map(detune => n.osc('sawtooth', f, at, detune));
+      for (const bow of bows) bow.connect(lowpass);
+      lowpass.connect(amp); amp.connect(n.out);
+      n.vibrato(bows, at, 11);
+      n.finish(envelope(amp.gain, at, .13, .03 * ev.vel, at + seconds * .97, .45, .86) + .05);
+    },
+    bass(ev, at, seconds) {
+      const n = musicNote(0), f = hz(ev.midi), amp = n.gain(), lowpass = n.filter('lowpass', 720);
+      n.osc('sine', f, at).connect(amp);
+      n.osc('triangle', f, at).connect(lowpass); lowpass.connect(amp); amp.connect(n.out);
+      n.finish(envelope(amp.gain, at, .012, .078 * ev.vel, at + seconds * .92, .2, .55) + .05);
+    },
+    shaker(ev, at) {
+      const n = musicNote(ev.bright ? .35 : -.25), source = n.noise(at); if (!source) return;
+      const high = n.filter('highpass', 6200), amp = n.gain();
+      source.connect(high); high.connect(amp); amp.connect(n.out);
+      amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(.028 * ev.vel, at + .004);
+      amp.gain.exponentialRampToValueAtTime(.0001, at + .07);
+      if (ev.bright) {
+        const ring = n.filter('bandpass', 9400, 5), jingle = n.gain();
+        high.connect(ring); ring.connect(jingle); jingle.connect(n.out);
+        jingle.gain.setValueAtTime(0, at); jingle.gain.linearRampToValueAtTime(.06 * ev.vel, at + .006);
+        jingle.gain.exponentialRampToValueAtTime(.0001, at + .2);
+      }
+      n.finish(at + .22);
+    },
+    kick(ev, at) {
+      // A felt-mallet low drum: soft enough to sit under the melody.
+      const n = musicNote(0), amp = n.gain(), drum = n.osc('sine', 118, at);
+      drum.frequency.setValueAtTime(118, at); drum.frequency.exponentialRampToValueAtTime(47, at + .24);
+      drum.connect(amp); amp.connect(n.out);
+      amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(.12 * ev.vel, at + .005);
+      amp.gain.exponentialRampToValueAtTime(.0001, at + .42);
+      n.finish(at + .45);
+    }
+  };
+  // Restart at the beginning of the current bar, so a resume never begins mid-phrase.
+  function alignMusic() {
+    const events = score.events;
+    const beat = cursor < events.length ? events[cursor].beat : 0;
+    const barBeat = Math.floor(beat / 4) * 4;
+    cursor = events.findIndex(ev => ev.beat >= barBeat);
+    if (cursor < 0) cursor = 0;
+    loopStart = context.currentTime + .15 - barBeat * secondsPerBeat;
+  }
+  function scheduleMusic() {
+    const events = score.events, now = context.currentTime, horizon = now + .25;
+    // A throttled timer cannot create a backlog of missed notes: pick up from the current bar.
+    if (loopStart + events[cursor].beat * secondsPerBeat < now - .1) alignMusic();
+    for (;;) {
+      if (cursor >= events.length) { cursor = 0; loopStart += loopSeconds; }
+      const ev = events[cursor], at = loopStart + ev.beat * secondsPerBeat + ev.offset;
+      if (at > horizon) break;
+      cursor++;
+      if (voices.size > 90) continue;
+      try { instruments[ev.kind](ev, Math.max(at, now + .005), ev.dur * secondsPerBeat); } catch {}
+    }
+  }
+  const musicPosition = () => ({ cursor, loopStart, loopSeconds });
   return { toggle, isEnabled: () => enabled, play, stop, tone, firework, focusExperience,
     beginGame, endGame, cue, sustain, setGameSound, gameSoundEnabled:()=>gameSound };
 }
