@@ -61,8 +61,14 @@ export function buildCrowd(scene,{elevation=()=>0}={}) {
   const tmp=new THREE.Object3D(), base=new THREE.Matrix4(), local=new THREE.Matrix4(), final=new THREE.Matrix4();
   const ry=new THREE.Quaternion(), axis=new THREE.Vector3(0,1,0), pos=new THREE.Vector3(), scale=new THREE.Vector3();
   function part(name,index,x,y,z,sx,sy,sz,rx=0,rz=0){
-    tmp.position.set(x,y,z);tmp.rotation.set(rx,0,rz);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();
-    local.copy(tmp.matrix);final.multiplyMatrices(base,local);parts[name].setMatrixAt(index,final);
+    // Most clothing and body parts only need a translation and scale.
+    if(rx===0&&rz===0)local.makeScale(sx,sy,sz).setPosition(x,y,z);
+    else{
+      tmp.position.set(x,y,z);tmp.rotation.set(rx,0,rz);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();
+      local.copy(tmp.matrix);
+    }
+    final.multiplyMatrices(base,local);
+    parts[name].setMatrixAt(index,final);
   }
   function route(v,time){
     const a=v.phase+time*v.speed*.024*v.turn;
@@ -102,7 +108,7 @@ export function buildCrowd(scene,{elevation=()=>0}={}) {
       const movingTime=t-Math.floor((t+v.pause)/31)*3.4-Math.min(cycle,3.4);
       const p=route(v,movingTime);
       let yaw=p.yaw;
-      const distance=player?Math.hypot(p.x-player.x,p.z-player.z):100;
+      const distance=stopping&&player?Math.hypot(p.x-player.x,p.z-player.z):100;
       if(stopping&&distance<9)yaw=Math.atan2(player.x-p.x,player.z-p.z);
       else if(stopping)yaw+=Math.sin(t*.45+v.phase)*.4;
       const stride=stopping?0:Math.sin(t*v.speed*8+v.phase);

@@ -46,4 +46,66 @@ export function pine(p,x,z,h=8,seed=0){
  }
  return g;
 }
-export function mergeStatic(root){root.updateMatrixWorld(true);let buckets=new Map(),remove=[];function visit(o){if(o.userData.dynamic)return;if(o.isMesh&&!o.material.map&&!o.material.transparent){let k=o.material.uuid+':'+o.renderOrder;if(!buckets.has(k))buckets.set(k,{mat:o.material,renderOrder:o.renderOrder,parts:[]});let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);buckets.get(k).parts.push(g);remove.push(o)}for(const c of [...o.children])visit(c)}visit(root);for(const o of remove)o.removeFromParent();for(const {mat,renderOrder,parts} of buckets.values()){let geo=new THREE.BufferGeometry();for(const key of ['position','normal','uv']){if(!parts.every(p=>p.attributes[key]))continue;let n=parts.reduce((n,p)=>n+p.attributes[key].array.length,0),arr=new Float32Array(n),off=0;for(let p of parts){arr.set(p.attributes[key].array,off);off+=p.attributes[key].array.length}geo.setAttribute(key,new THREE.BufferAttribute(arr,parts[0].attributes[key].itemSize))}let m=new THREE.Mesh(geo,mat);m.renderOrder=renderOrder;root.add(m);parts.forEach(p=>p.dispose())}return {batches:buckets.size,meshes:remove.length}}
+// Bake transforms into shared buffers without expanding indexed triangles.
+// Preserve vertex order, UV seams and hard normals, including mixed non-indexed parts.
+export function combineGeometry(parts){
+ const result=new THREE.BufferGeometry();
+ const vertexCount=parts.reduce((n,{geometry:g})=>n+g.attributes.position.count,0);
+ const normalMatrix=new THREE.Matrix3();
+ for(const key of ['position','normal','uv']){
+  if(!parts.every(({geometry:g})=>g.attributes[key]))continue;
+  const size=parts[0].geometry.attributes[key].itemSize;
+  const values=new Float32Array(vertexCount*size);
+  let offset=0;
+  for(const {geometry,matrix} of parts){
+   const {array}=geometry.attributes[key];
+   values.set(array,offset);
+   if(key!=='uv'){
+    const range=new THREE.BufferAttribute(values.subarray(offset,offset+array.length),size);
+    if(key==='position')range.applyMatrix4(matrix);
+    else range.applyNormalMatrix(normalMatrix.getNormalMatrix(matrix));
+   }
+   offset+=array.length;
+  }
+  result.setAttribute(key,new THREE.BufferAttribute(values,size));
+ }
+ if(parts.some(({geometry:g})=>g.index)){
+  const length=parts.reduce((n,{geometry:g})=>n+(g.index?.count??g.attributes.position.count),0);
+  const indices=vertexCount>65535?new Uint32Array(length):new Uint16Array(length);
+  let base=0,offset=0;
+  for(const {geometry:g} of parts){
+   const count=g.attributes.position.count;
+   if(g.index){
+    for(const i of g.index.array)indices[offset++]=base+i;
+   }else{
+    for(let i=0;i<count;i++)indices[offset++]=base+i;
+   }
+   base+=count;
+  }
+  result.setIndex(new THREE.BufferAttribute(indices,1));
+ }
+ return result;
+}
+
+export function mergeStatic(root){
+ root.updateMatrixWorld(true);
+ const buckets=new Map(),remove=[];
+ function visit(o){
+  if(o.userData.dynamic)return;
+  if(o.isMesh&&!o.material.map&&!o.material.transparent){
+   const key=o.material.uuid+':'+o.renderOrder;
+   if(!buckets.has(key))buckets.set(key,{material:o.material,renderOrder:o.renderOrder,parts:[]});
+   buckets.get(key).parts.push({geometry:o.geometry,matrix:o.matrixWorld});
+   remove.push(o);
+  }
+  for(const child of o.children)visit(child);
+ }
+ visit(root);
+ for(const o of remove)o.removeFromParent();
+ for(const {material,renderOrder,parts} of buckets.values()){
+  const batch=new THREE.Mesh(combineGeometry(parts),material);
+  batch.renderOrder=renderOrder;
+  root.add(batch);
+ }
+ return {batches:buckets.size,meshes:remove.length};
+}

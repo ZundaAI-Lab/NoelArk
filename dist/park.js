@@ -1,10 +1,21 @@
-import {THREE,mat,mesh,box,sphere,cylinder,cone,torus,line,group,seeded,label,star,garland} from './kit.js';
+import {THREE,combineGeometry,mat,mesh,box,sphere,cylinder,cone,torus,line,group,seeded,label,star,garland} from './kit.js';
 
 // Batch rigid pieces in local coordinates while preserving each moving joint.
 function batchRigid(root,skip=[]){
-  root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert(), buckets=new Map(), removed=[];
-  function visit(o){if(skip.includes(o))return;if(o.isMesh&&!o.material.map){let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inv.clone().multiply(o.matrixWorld));if(!buckets.has(o.material))buckets.set(o.material,[]);buckets.get(o.material).push(g);removed.push(o)}for(let ch of o.children)visit(ch)}
-  visit(root);removed.forEach(o=>o.removeFromParent());for(let [material,parts] of buckets){let geometry=new THREE.BufferGeometry();for(let attr of ['position','normal','uv']){if(!parts.every(g=>g.attributes[attr]))continue;let a=new Float32Array(parts.reduce((n,g)=>n+g.attributes[attr].array.length,0)),off=0;for(let g of parts){a.set(g.attributes[attr].array,off);off+=g.attributes[attr].array.length}geometry.setAttribute(attr,new THREE.BufferAttribute(a,parts[0].attributes[attr].itemSize))}root.add(new THREE.Mesh(geometry,material));parts.forEach(g=>g.dispose())}
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert(),buckets=new Map(),removed=[];
+  function visit(o){
+    if(skip.includes(o))return;
+    if(o.isMesh&&!o.material.map){
+      if(!buckets.has(o.material))buckets.set(o.material,[]);
+      buckets.get(o.material).push({geometry:o.geometry,matrix:new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld)});
+      removed.push(o);
+    }
+    for(const child of o.children)visit(child);
+  }
+  visit(root);
+  removed.forEach(o=>o.removeFromParent());
+  for(const [material,parts] of buckets)root.add(new THREE.Mesh(combineGeometry(parts),material));
 }
 
 // A hollow living canopy: the great boughs shelter the park, rather than a solid cone.

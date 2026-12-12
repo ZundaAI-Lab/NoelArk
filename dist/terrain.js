@@ -79,10 +79,10 @@ export function buildTerrain(scene){
  ribbon([[0,-40],[2,-85],[-7,-124],[-2,-185]],13);
  // District colours belong to the signs. Roads and plaza paving stay continuous.
  const newRoutes=[
-  {name:'STEAM HARBOUR',points:[[-187,50],[-220,35],[-253,5],[-292,0]],signColor:'#546975',x:-292,z:0},
-  {name:'CRYSTAL PROMENADE',points:[[198,27],[226,16],[254,-22],[285,-40]],signColor:'#5a8792',x:285,z:-40},
-  {name:'AURORA ACADEMY',points:[[-2,-185],[-12,-225],[-38,-262],[-25,-300]],signColor:'#626f85',x:-25,z:-300},
-  {name:'FESTIVAL THEATRES',points:[[0,195],[8,235],[36,263],[40,300]],signColor:'#80737c',x:40,z:300}
+  {id:'west',name:'STEAM HARBOUR',points:[[-187,50],[-220,35],[-253,5],[-292,0]],signColor:'#546975',x:-292,z:0},
+  {id:'east',name:'CRYSTAL PROMENADE',points:[[198,27],[226,16],[254,-22],[285,-40]],signColor:'#5a8792',x:285,z:-40},
+  {id:'north',name:'AURORA ACADEMY',points:[[-2,-185],[-12,-225],[-38,-262],[-25,-300]],signColor:'#626f85',x:-25,z:-300},
+  {id:'south',name:'FESTIVAL THEATRES',points:[[0,195],[8,235],[36,263],[40,300]],signColor:'#80737c',x:40,z:300}
  ];
  for(const route of newRoutes)ribbon(route.points,13);
  const outerWalks=[
@@ -122,7 +122,8 @@ export function buildTerrain(scene){
  // Retain the old random-stream position so removing painted highlights does
  // not move later trees, snow, or the carefully cleared bench approaches.
  for(let i=0;i<200;i++)rand();
- function lamp(x,z,h=7){let g=group(root,x,0,z);g.userData.sceneryObstacle='lamp';g.userData.collisionStepHeight=0;cylinder(g,.45,.6,.6,'#263b45',0,.3,0);cylinder(g,.12,.22,h,'#506c6d',0,h/2,0,8);torus(g,.55,.08,'#d4ba7d',0,h-.6,0).rotation.x=Math.PI/2;box(g,.8,1.25,.8,'#ffd69d',0,h,0,1.5);cylinder(g,0,.8,.65,'#274c50',0,h+.95,0,6);sphere(g,.12,'#efd4a0',0,h+1.4,0,1);box(g,.9,.07,.9,'#608185',0,h-.65,0);let wreath=torus(g,.5,.14,'#27795b',0,h-2,.3);sphere(g,.15,'#e16d67',0,h-2.45,.35)}
+ const lamps={routes:{},ring:[],promenade:{left:[],right:[]}};
+ function lamp(x,z,h=7){let g=group(root,x,0,z);g.userData.lampHeight=h;g.userData.sceneryObstacle='lamp';g.userData.collisionStepHeight=0;cylinder(g,.45,.6,.6,'#263b45',0,.3,0);cylinder(g,.12,.22,h,'#506c6d',0,h/2,0,8);torus(g,.55,.08,'#d4ba7d',0,h-.6,0).rotation.x=Math.PI/2;box(g,.8,1.25,.8,'#ffd69d',0,h,0,1.5);cylinder(g,0,.8,.65,'#274c50',0,h+.95,0,6);sphere(g,.12,'#efd4a0',0,h+1.4,0,1);box(g,.9,.07,.9,'#608185',0,h-.65,0);let wreath=torus(g,.5,.14,'#27795b',0,h-2,.3);sphere(g,.15,'#e16d67',0,h-2.45,.35);return g;}
  // Keep the plaza lights between the incoming roads and clear of the signposts.
  const plazaLampAngles=[
   [14,36,58,135,180,235,270,315],
@@ -131,11 +132,12 @@ export function buildTerrain(scene){
   [22,67,130,153,211,247,310,337]
  ];
  newRoutes.forEach((route,ri)=>{
+  const fixtures=lamps.routes[route.id]={plaza:[],road:[]};
   const{x,z}=route;cylinder(root,22,22,.12,roadColor,x,.03,z,64);
   let ring=torus(root,20,.1,'#c7b58d',x,.13,z);ring.rotation.x=Math.PI/2;
   plazaLampAngles[ri].forEach((degrees,j)=>{
    const a=degrees*Math.PI/180,r=j%2?18:20;
-   lamp(x+Math.sin(a)*r,z+Math.cos(a)*r,6.7);
+   fixtures.plaza.push(lamp(x+Math.sin(a)*r,z+Math.cos(a)*r,6.7));
   });
   // Small paving inlays and a compass mark leave the warp centre entirely open.
   for(let j=0;j<12;j++){let a=j*Math.PI/6;let m=box(root,.18,.025,3.8,ri===1?'#a2d8d9':'#bbaa87',x+Math.sin(a)*12,.13,z+Math.cos(a)*12);m.rotation.y=a;}
@@ -144,7 +146,7 @@ export function buildTerrain(scene){
   // End the approach lights before the ring around the plaza.
   for(let j=0;j<7;j++){
    const u=j/8,p=curve.getPoint(u),t=curve.getTangent(u),s=j%2?1:-1;
-   lamp(p.x-t.z*8.5*s,p.z+t.x*8.5*s,6.5);
+   fixtures.road.push(lamp(p.x-t.z*8.5*s,p.z+t.x*8.5*s,6.5));
    if(j===2||j===5)pine(root,p.x-t.z*15*s,p.z+t.x*15*s,8+ri);
   }
  });
@@ -165,8 +167,12 @@ export function buildTerrain(scene){
   [-52.8,-50.5],[-62,-41],[-67,-29],[-86,-20],[-88,-4],[-87,12],[-85,25],
   [-64,35],[-58.2,46.4],[-47.4,54.2],[-36.4,61],[-25,64],[-11,64]
  ];
- ringLamps.forEach(([x,z],i)=>lamp(x,z,6.5+(i%3)*.5));
- for(let i=0;i<9;i++)for(let side of [-1,1])lamp(side*(10+Math.sin(i)*.8),82+i*11,6.3);
+ lamps.ring=ringLamps.map(([x,z],i)=>lamp(x,z,6.5+(i%3)*.5));
+ for(let i=0;i<9;i++){
+  const x=10+Math.sin(i)*.8,z=82+i*11;
+  lamps.promenade.left.push(lamp(-x,z,6.3));
+  lamps.promenade.right.push(lamp(x,z,6.3));
+ }
  for(let j=0;j<4;j++){let z=76+j*23;garland(root,[-11,9,z],[11,9,z],'#ffd9a1',2.4);star(root,.65,'#f6d38c',0,6.4,z,1.5)}
  // Crescent pool and winter garden in the eastern district.
  const fountainPosition={x:87,z:67};let fountain=group(root,fountainPosition.x,.1,fountainPosition.z);fountain.name='stone-fountain-basin';cylinder(fountain,13.5,14,.3,'#658d96',0,.15,0,64);
@@ -205,7 +211,7 @@ export function buildTerrain(scene){
  const roads=[];root.traverse(o=>{if(o.userData.road)roads.push({...o.userData.road,closed:o.userData.closed});});
  const benchLayout={plazas:newRoutes.map(r=>({x:r.x,z:r.z,radius:22,name:r.name,color:roadColor})),outerWalks:outerWalks.map(points=>points.map(p=>p.slice())),promenade:{points:[[0,195],[2,153],[-1,107],[0,70],[0,36]],width:16}};
  return {
-  root,sceneryRoots,roads,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,
+  root,sceneryRoots,roads,lamps,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,
   setSnowfall:snowfall.setEnabled,
   setQuality(high){sky.setQuality(high);snowfall.setQuality(high);},
   update(t,dt){

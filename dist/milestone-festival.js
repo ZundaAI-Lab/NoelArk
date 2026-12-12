@@ -4,18 +4,52 @@ const TAU=Math.PI*2;
 const COLORS={west:'#ffd69a',east:'#a8efdc',north:'#d5c4ff',south:'#f6b5c4',tree:'#ffe8b1'};
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 
-export function createMilestoneFestival(scene,{park}={}){
+// The static batch keeps the lamp groups and building records. Resolve the
+// wiring once at unlock, using those objects instead of a second town map.
+function festivalLayout(terrain,buildings){
+  const lamps=terrain?.lamps;
+  if(!lamps)return {ring:[],chains:{}};
+  function lamp(group,top=12.5){
+    const {x,y,z}=group.getWorldPosition(new THREE.Vector3());
+    return [x,y+top,z,'lamp',y+group.userData.lampHeight+.12];
+  }
+  // Each roof has a different profile; offsets are relative to its nominal height.
+  function roof(type,offset,extension=3){
+    const building=buildings.find(b=>b.type===type);
+    if(!building)return null;
+    const base=building.height+offset;
+    return [building.x,base+extension,building.z,'roof',base];
+  }
+  function approach(id,plazaIndices,roadIndices){
+    const {plaza,road}=lamps.routes[id];
+    return [...plazaIndices.map(i=>lamp(plaza[i])),...roadIndices.map(i=>lamp(road[i]))];
+  }
+  const ring=lamps.ring.map(g=>lamp(g,12.8));
+  const {left,right}=lamps.promenade;
+  const chains={
+    // A taller mast clears the raised machinery on the east side of the workshop.
+    west:[...approach('west',[1],[4,3,1,0]),roof('sewing',1.33),roof('gear',2.375,6),ring[28]],
+    east:[...approach('east',[1,6],[5,3,2,0]),roof('mushroom',-.7825),roof('flower',2.08),ring[8]],
+    north:[...approach('north',[1],[5,3,2,1]),roof('star',2.28,5),roof('observatory',.90307),ring[17]],
+    south:[...approach('south',[3],[5,3,2,0]),lamp(right[8]),lamp(right[6],15),lamp(right[4],15),
+      lamp(left[2]),lamp(left[0]),ring[34]]
+  };
+  return {ring,chains};
+}
+
+export function createMilestoneFestival(scene,{park,terrain,buildings=[]}={}){
+  const layout=festivalLayout(terrain,buildings);
   const root=new THREE.Group();root.name='Holy Night — the connected city lights';root.userData.dynamic=true;root.visible=false;scene.add(root);
   const nodes=[],nodeMap=new Map(),links=[],wires=[],poles=[],motifRods=[],bulbs=[],coronaRods=[];
   const v=new THREE.Vector3(),aV=new THREE.Vector3(),bV=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),dummy=new THREE.Object3D(),color=new THREE.Color();
   const node=a=>{const key=[a[0],a[2]].map(v=>v.toFixed(3)).join(',');if(nodeMap.has(key))return nodeMap.get(key);const n={id:nodes.length,p:new THREE.Vector3(...a.slice(0,3)),type:a[3],base:a[4],distance:Infinity};nodes.push(n);nodeMap.set(key,n);return n;};
-  const ring=LAYOUT.ring.map(node),chains=Object.fromEntries(Object.entries(LAYOUT.chains).map(([id,as])=>[id,as.map(node)]));
+  const ring=layout.ring.map(node),chains=Object.fromEntries(Object.entries(layout.chains).map(([id,as])=>[id,as.filter(Boolean).map(node)]));
   const link=(a,b,theme,kind='street')=>{const length=a.p.distanceTo(b.p);links.push({a,b,theme,kind,length,sag:kind==='tree'?0:Math.min(2.3,Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)*.045)});};
   for(let i=0;i<ring.length;i++){const q=ring[i].p,theme=Math.abs(q.x)>Math.abs(q.z)?(q.x>0?'east':'west'):(q.z>0?'south':'north');link(ring[i],ring[(i+1)%ring.length],theme);}
   for(const[id,as]of Object.entries(chains))for(let i=1;i<as.length;i++)link(as[i-1],as[i],id);
   // A small festoon under the lowest bough catches the four district threads.
   const tree=[];for(let i=0;i<4;i++){const a=i*Math.PI/2;tree.push(node([Math.sin(a)*51,29,Math.cos(a)*51,'tree',29]));}
-  for(let i=0;i<4;i++){let previous=tree[i];for(let j=1;j<=8;j++){const a=(i+j/8)*Math.PI/2,next=j===8?tree[(i+1)%4]:node([Math.sin(a)*51,29,Math.cos(a)*51,'bough',29]);link(previous,next,'tree','tree');previous=next;}if(i!==1)link(ring[[0,7,17,26][i]],tree[i],'tree');}
+  for(let i=0;i<4;i++){let previous=tree[i];for(let j=1;j<=8;j++){const a=(i+j/8)*Math.PI/2,next=j===8?tree[(i+1)%4]:node([Math.sin(a)*51,29,Math.cos(a)*51,'bough',29]);link(previous,next,'tree','tree');previous=next;}if(ring.length)link(ring[[0,8,17,26][i]],tree[i],'tree');}
   const crown=node([0,121,0,'crown',121]);
   for(let side=0;side<4;side++){
     let previous=tree[side];
@@ -60,8 +94,8 @@ export function createMilestoneFestival(scene,{park}={}){
     for(let j=1;j<=steps;j++){point(e,j/steps,bV);rod(wires,aV,bV,e.kind==='tree'?.032:.045,'#537266');aV.copy(bV);}
     const count=Math.max(1,Math.floor(e.length/(e.kind==='tree'?3.2:2.6)));
     for(let j=0;j<count;j++){const u=(j+.5)/count;point(e,u,v);bulbs.push({p:v.clone(),r:e.kind==='tree'?.25:.23,c:new THREE.Color(COLORS[e.theme]),distance:e.a.distance+(e.b.distance-e.a.distance)*u,detail:j%2===1});}
-    if(e.kind==='street'&&e.length>16&&(ei<35?ei%4===0:ei%2===0)){
-      point(e,.5,v);const hang=v.clone().addScaledVector(up,-1.15);rod(wires,v,hang,.025,'#b69c70');const theme=ei<35&&ei%3===0?'tree':e.theme;
+    if(e.kind==='street'&&e.length>16&&(ei<ring.length?ei%4===0:ei%2===0)){
+      point(e,.5,v);const hang=v.clone().addScaledVector(up,-1.15);rod(wires,v,hang,.025,'#b69c70');const theme=ei<ring.length&&ei%3===0?'tree':e.theme;
       motif(hang,theme,e.length>30?1.2:.85,Math.atan2(e.b.p.x-e.a.p.x,e.b.p.z-e.a.p.z));motifCount++;
     }
   }
@@ -97,7 +131,3 @@ export function createMilestoneFestival(scene,{park}={}){
   function dispose(){if(disposed)return;setEnabled(false);disposed=true;root.removeFromParent();for(const m of meshes)m.dispose();for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();}
   return {root,setEnabled,setQuality,update,inspect,dispose};
 }
-
-// Surveyed attachment points: existing lamppost shafts and six actual roof surfaces.
-// The eastern link bends around the glass conservatory rather than cutting through it.
-const LAYOUT={"ring":[[0,12.8,77,"lamp",6.62],[14.29837,12.8,78.79052,"lamp",7.12],[28.91238,12.8,77.03675,"lamp",7.62],[42.56754,12.8,71.24606,"lamp",6.62],[53.95587,12.8,61.75746,"lamp",7.12],[62.23637,12.8,49.63185,"lamp",7.62],[67.33224,12.8,36.23302,"lamp",6.62],[51,29,0,"tree",29],[70.8359,12.8,9.59537,"lamp",7.62],[70.98275,12.8,-3.18784,"lamp",6.62],[70.49607,12.8,-16.09027,"lamp",7.12],[68.86505,12.8,-29.43433,"lamp",7.62],[65.15625,12.8,-43.00927,"lamp",6.62],[58.50853,12.8,-55.93989,"lamp",7.12],[48.61357,12.8,-66.91083,"lamp",7.62],[35.94708,12.8,-74.64488,"lamp",6.62],[21.63858,12.8,-78.40562,"lamp",7.12],[7.04531,12.8,-78.27982,"lamp",7.62],[-6.75914,12.8,-75.10023,"lamp",6.62],[-19.3311,12.8,-70.04466,"lamp",7.12],[-30.87102,12.8,-64.10432,"lamp",7.62],[-41.90536,12.8,-57.67778,"lamp",6.62],[-52.80188,12.8,-50.48376,"lamp",7.12],[-63.36803,12.8,-41.82887,"lamp",7.62],[-72.74223,12.8,-31.09152,"lamp",6.62],[-79.64283,12.8,-18.17796,"lamp",7.12],[-82.86218,12.8,-3.72134,"lamp",7.62],[-81.77037,12.8,11.07655,"lamp",6.62],[-76.58545,12.8,24.88412,"lamp",7.12],[-68.27947,12.8,36.74275,"lamp",7.62],[-58.16568,12.8,46.38558,"lamp",6.62],[-47.36669,12.8,54.21554,"lamp",7.12],[-36.41895,12.8,60.95505,"lamp",7.62],[-25.19935,12.8,67.14342,"lamp",6.62],[-13.19939,12.8,72.73464,"lamp",7.12]],"chains":{"west":[[-279.27208,12.5,12.72792,"lamp",6.82],[-248.87546,12.5,18.30668,"lamp",6.62],[-223.28467,12.5,20.85751,"lamp",6.62],[-198.17561,12.5,36.26772,"lamp",6.62],[-190.51695,12.5,57.73828,"lamp",6.62],[-139,20.33,59,"roof",17.33],[-105,24.375,27,"roof",21.375],[-76.58545,12.8,24.88412,"lamp",7.12]],"east":[[299.2705,12.5,-29.02945,"lamp",6.82],[265.16876,12.5,-37.40732,"lamp",6.82],[263.105,12.5,-18.43555,"lamp",6.62],[241.35666,12.5,11.35957,"lamp",6.62],[218.06549,12.5,11.08117,"lamp",6.62],[194.89266,12.5,19.08834,"lamp",6.62],[145,20.2175,28,"roof",17.2175],[80,25.08,26,"roof",22.08],[51,29,0,"tree",29]],"north":[[-9.42776,12.5,-290.97196,"lamp",6.82],[-29.60327,12.5,-266.34199,"lamp",6.62],[-13.04848,12.5,-241.41084,"lamp",6.62],[-17.83811,12.5,-216.72854,"lamp",6.62],[2.82308,12.5,-203.97887,"lamp",6.62],[-10,29.28,-178,"roof",24.28],[-22,27.90307,-111,"roof",24.90307],[7.04531,12.8,-78.27982,"lamp",7.62]],"south":[[46.93316,12.5,283.38882,"lamp",6.82],[29.57498,12.5,270.04326,"lamp",6.62],[9.67524,12.5,249.93982,"lamp",6.62],[13.79788,12.5,227.08273,"lamp",6.62],[8.33507,12.5,193.3337,"lamp",6.62],[10.79149,12.5,170,"lamp",6.42],[9.77647,15,148,"lamp",6.42],[9.39456,15,126,"lamp",6.42],[-10.72744,12.5,104,"lamp",6.42],[-10,12.5,82,"lamp",6.42],[0,12.8,77,"lamp",6.62]]}};

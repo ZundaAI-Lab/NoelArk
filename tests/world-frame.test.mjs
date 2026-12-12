@@ -13,7 +13,8 @@ function frameHarness(){
   requestAnimationFrame:()=>calls.queued++,onLanguageChange:fn=>languages.push(fn),
   window:{addEventListener:(name,fn)=>events[name]=fn},innerWidth:800,innerHeight:600,
   document:{hidden:false},interior:null,started:true,aerial:false,ride:null,doorTransition:null,
-  mobility:{active:null},anyDialog:()=>gameDialog.open,player:{},markers:[],scene:{},
+  mobility:{active:null},anyDialog:()=>gameDialog.open,player:{},markers:[],scene:{matrixWorldAutoUpdate:true,updateMatrixWorld:()=>calls.matrices=(calls.matrices??0)+1},
+  renderPass:{scene:{background:{isColor:true}}},
   camera:{updateProjectionMatrix:noop},
   renderer:{info:{reset:noop},setSize:noop},composer:{render:()=>calls.renders++,setSize:noop},
   water:{update:noop,render:()=>calls.water++},milestones:{update:noop},
@@ -25,6 +26,25 @@ function frameHarness(){
  vm.runInContext(main.slice(start,end),context);
  return {context,gameDialog,events,languages,calls,frame:now=>context.frame(now)};
 }
+
+test('outdoor cameras share a single matrix update, including after a failed render',()=>{
+ const {context:c,calls,frame}=frameHarness();
+ c.water.render=()=>assert.equal(c.scene.matrixWorldAutoUpdate,false);
+ c.composer.render=()=>assert.equal(c.scene.matrixWorldAutoUpdate,false);
+ frame(16);
+ assert.equal(calls.matrices,1);
+ assert.equal(c.scene.matrixWorldAutoUpdate,true);
+ assert.equal(c.renderPass.clear,false);
+ c.composer.render=()=>{throw new Error('render failed');};
+ assert.throws(()=>frame(32),/render failed/);
+ assert.equal(c.scene.matrixWorldAutoUpdate,true);
+ c.interior={update(){}};
+ c.renderPass.scene={background:null};
+ c.composer.render=()=>assert.equal(c.scene.matrixWorldAutoUpdate,true);
+ frame(48);
+ assert.equal(calls.matrices,2);
+ assert.equal(c.renderPass.clear,true);
+});
 
 test('playing a minigame pauses 3D work and closing it resumes without a time jump',()=>{
  const h=frameHarness();h.frame(16);

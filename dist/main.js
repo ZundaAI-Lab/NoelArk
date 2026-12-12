@@ -223,8 +223,22 @@ function updateWorld(dt){
 }
 function renderWorld(){
  renderer.info.reset();
- if(!interior){water.update(elapsed);water.render(renderer,scene,camera);}
- composer.render();
+ // Three.js already clears the target for a solid background, even with autoClear off.
+ renderPass.clear=!renderPass.scene.background?.isColor;
+ if(interior)composer.render();
+ else{
+  // Both reflection cameras and the main camera see the same world transforms.
+  water.update(elapsed);
+  scene.updateMatrixWorld();
+  const autoUpdate=scene.matrixWorldAutoUpdate;
+  scene.matrixWorldAutoUpdate=false;
+  try{
+   water.render(renderer,scene,camera);
+   composer.render();
+  }finally{
+   scene.matrixWorldAutoUpdate=autoUpdate;
+  }
+ }
  worldNeedsRender=false;
 }
 function frame(now){

@@ -75,14 +75,30 @@ export function createWaterSurface(geometry,{height=.12,kind='canal',center=[0,0
  });
  const mesh=new THREE.Mesh(geometry,material);
  mesh.name=kind==='pool'?'reflective-pool':'reflective-canal';
- mesh.userData.dynamic=true;mesh.userData.water=true;mesh.userData.waterHeight=height;
+ mesh.userData.dynamic=true;mesh.userData.water=true;mesh.userData.kind=kind;mesh.userData.waterHeight=height;
  mesh.castShadow=false;mesh.receiveShadow=false;
  return mesh;
 }
 
+// One box for the entire winding canal also covers dry land. Group complete
+// triangles so even a sliver of visible water keeps its reflection pass.
+function canalBounds(geometry){
+ const index=geometry.index,position=geometry.attributes.position,point=new THREE.Vector3();
+ const boxes=[],count=index?.count??position.count,groupSize=8*3;
+ for(let first=0;first<count;first+=groupSize){
+  const bounds=new THREE.Box3();
+  for(let i=first;i<Math.min(first+groupSize,count);i++){
+   bounds.expandByPoint(point.fromBufferAttribute(position,index?index.getX(i):i));
+  }
+  boxes.push(bounds.expandByScalar(.05));
+ }
+ return boxes;
+}
+
 export function createWaterSystem(surfaces){
- const planes=new Map();
+ const planes=new Map(),canals=new Map();
  for(const surface of surfaces){
+  if(surface.userData.kind==='canal')canals.set(surface,canalBounds(surface.geometry));
   const height=surface.userData.waterHeight;
   if(!planes.has(height)){
    const target=new THREE.WebGLRenderTarget(768,384,{type:THREE.HalfFloatType,depthBuffer:true});
@@ -96,16 +112,20 @@ export function createWaterSystem(surfaces){
  const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),box=new THREE.Box3();
  const normal=new THREE.Vector3(0,1,0),clipPlane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4();
  const eye=new THREE.Vector3(),direction=new THREE.Vector3(),targetPoint=new THREE.Vector3();
+ function visible(surface){
+  if(!surface.visible||!frustum.intersectsBox(box.setFromObject(surface)))return false;
+  const sections=canals.get(surface);
+  return !sections||sections.some(bounds=>frustum.intersectsBox(box.copy(bounds).applyMatrix4(surface.matrixWorld)));
+ }
  return {
   setQuality(high){for(const plane of planes.values())plane.target.setSize(high?768:384,high?384:192);},
   update(time){for(const s of surfaces)s.material.uniforms.time.value=time;},
   render(renderer,scene,camera){
-   camera.updateMatrixWorld();scene.updateMatrixWorld();
+   camera.updateMatrixWorld();
+   eye.setFromMatrixPosition(camera.matrixWorld);
    viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(viewProjection);
    for(const p of planes.values()){
-    const visible=p.surfaces.some(s=>{box.setFromObject(s);return s.visible&&frustum.intersectsBox(box);});
-    camera.getWorldPosition(eye);
-    if(!visible||eye.y<=p.height+.05)continue;
+    if(eye.y<=p.height+.05||!p.surfaces.some(visible))continue;
     const mirror=p.camera;camera.getWorldDirection(direction);
     mirror.copy(camera,false);mirror.position.set(eye.x,2*p.height-eye.y,eye.z);
     targetPoint.copy(eye).add(direction);targetPoint.y=2*p.height-targetPoint.y;
@@ -124,7 +144,7 @@ export function createWaterSystem(surfaces){
     try{
      surfaces.forEach(s=>s.visible=false);renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;
      renderer.toneMapping=THREE.NoToneMapping;renderer.autoClear=true;
-     renderer.setRenderTarget(p.target);renderer.setScissorTest(false);renderer.clear();renderer.render(scene,mirror);
+     renderer.setRenderTarget(p.target);renderer.setScissorTest(false);renderer.render(scene,mirror);
      p.surfaces.forEach(s=>s.material.uniforms.hasReflection.value=1);
     }finally{
      surfaces.forEach((s,i)=>s.visible=hidden[i]);renderer.xr.enabled=previous.xr;renderer.shadowMap.autoUpdate=previous.shadow;
