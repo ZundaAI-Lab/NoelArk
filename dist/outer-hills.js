@@ -3,6 +3,7 @@
 export const HILL_EDGE=464,HILL_SECTORS=1024;
 export const HILL_SNOW={base:'#a5c5cf',top:'#d2e0e2',height:38};
 const START=332,STEP=4,ROWS=(HILL_EDGE-START)/STEP;
+export {START as HILL_START};
 const ANGLE=2*Math.PI/HILL_SECTORS,SIN=Math.sin(ANGLE),COS=Math.cos(ANGLE);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;

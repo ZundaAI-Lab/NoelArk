@@ -3,9 +3,19 @@ import {THREE,mat,mesh,box,sphere,cylinder,torus,line,group,seeded,pine,garland,
 import {createStarSky} from './star-sky.js';
 import {createSnowfall} from './snowfall.js';
 import {createMountainRange} from './mountain-range.js';
-import {createOuterHills,HILL_SNOW} from './outer-hills.js';
+import {createOuterHills,HILL_START,HILL_SNOW} from './outer-hills.js';
 import {createWaterSurface} from './water.js';
 import {createWayfindingSign} from './wayfinding-signs.js';
+
+// The inner snowfield has zero walking elevation except at bridge decks and ramps.
+export function isFlatGround(x,z,margin=0){
+ if(x*x+z*z>=(HILL_START-margin)**2)return false;
+ for(const b of BRIDGES){
+  if(Math.abs(x-b.x)<=b.halfWidth+margin&&Math.abs(z-b.z)<=b.halfLength+margin)return false;
+ }
+ return true;
+}
+
 export function buildTerrain(scene){
  const rand=seeded(1217), root=group(scene);root.name='Snow, winding streets and the lantern canal';
  const waterSurfaces=[];let hills=null;
@@ -184,7 +194,7 @@ export function buildTerrain(scene){
  cylinder(fountain,2,3,3,'#a8d7d4',0,2,0,16);sphere(fountain,2.2,'#c1efea',0,4,0,.5);
  const jets=[],jetMaterial=new THREE.MeshPhysicalMaterial({color:'#a6cbd3',roughness:.14,metalness:0,transparent:true,opacity:.38,depthWrite:false});
  for(let i=0;i<12;i++){const a=i*Math.PI/6,points=[[0,5,0],[Math.sin(a)*4,7,Math.cos(a)*4],[Math.sin(a)*8,.76,Math.cos(a)*8]];line(fountain,points,jetMaterial,.055);jets.push(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))));}
- const droplets=new THREE.InstancedMesh(new THREE.SphereGeometry(.055,6,4),jetMaterial,72);droplets.name='moving-fountain-droplets';droplets.userData.dynamic=true;droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);droplets.frustumCulled=false;fountain.add(droplets);const dropMatrix=new THREE.Matrix4();
+ const droplets=new THREE.InstancedMesh(new THREE.SphereGeometry(.055,6,4),jetMaterial,72);droplets.name='moving-fountain-droplets';droplets.userData.dynamic=true;droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);droplets.frustumCulled=false;fountain.add(droplets);const dropMatrix=new THREE.Matrix4(),dropPoint=new THREE.Vector3();
  // Hand-placed accents break up the wide spaces between buildings.
  for(let [x,z,h] of [[-25,142,15],[29,149,13],[-41,131,9],[41,134,10],[-145,15,18],[143,78,16],[155,-40,20],[-51,-146,15],[34,-163,22],[-157,-91,17],[149,-115,19],[-150,80,12],[52,-57,8],[-46,52,9]])pine(root,x,z,h);
  for(let i=0;i<65;i++){let a=rand()*Math.PI*2,r=195+rand()*46,x=Math.sin(a)*r,z=Math.cos(a)*r;let atExit=(Math.abs(x)<48&&Math.abs(z)>180)||(Math.abs(z)<60&&Math.abs(x)>175);if(!atExit)pine(root,x,z,7+rand()*16)}
@@ -202,14 +212,25 @@ export function buildTerrain(scene){
  const roads=[];root.traverse(o=>{if(o.userData.road)roads.push({...o.userData.road,closed:o.userData.closed});});
  const benchLayout={plazas:newRoutes.map(r=>({x:r.x,z:r.z,radius:22,name:r.name,color:roadColor})),outerWalks:outerWalks.map(points=>points.map(p=>p.slice())),promenade:{points:[[0,195],[2,153],[-1,107],[0,70],[0,36]],width:16}};
  return {
-  root,sceneryRoots,roads,lamps,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,
+  root,sceneryRoots,roads,lamps,benchLayout,waterSurfaces,fountainPosition,elevation,isFlatGround,addOuterHills,sky,
   setSnowfall:snowfall.setEnabled,
   setQuality(high){mountains.setQuality(high);sky.setQuality(high);snowfall.setQuality(high);},
   update(t,dt){
    sky.update(t);snowfall.update(t,dt);
-   for(let i=0;i<72;i++){
-    const phase=((t*.45+(i%6)/6)%1+1)%1,p=jets[Math.floor(i/6)].getPoint(phase);
-    dropMatrix.makeTranslation(p.x,p.y,p.z);droplets.setMatrixAt(i,dropMatrix);
+   let maxDropSq=0;
+   for(let j=0;j<6;j++){
+    const phase=((t*.45+j/6)%1+1)%1;
+    for(let i=0;i<jets.length;i++){
+     const p=jets[i].getPoint(phase,dropPoint);
+     maxDropSq=Math.max(maxDropSq,p.lengthSq());
+     dropMatrix.makeTranslation(p.x,p.y,p.z);droplets.setMatrixAt(i*6+j,dropMatrix);
+    }
+   }
+   // Preserve the original sort centre of this transparent water batch.
+   const bounds=droplets.boundingSphere;
+   if(bounds){
+    bounds.radius=bounds.center.length()+Math.sqrt(maxDropSq)+.06;
+    droplets.frustumCulled=true;
    }
    droplets.instanceMatrix.needsUpdate=true;
   },

@@ -14,12 +14,13 @@ const ENSEMBLES=[
 
 export function createMilestoneBands(scene,{terrain,audio}={}){
   const root=new THREE.Group();root.name='gift-milestone-robot-bands';root.userData.dynamic=true;root.visible=false;scene.add(root);
-  const rigs=new THREE.Group();root.add(rigs);
+  // Only the instanced meshes render. Solve the rig in root-local space on visual ticks.
+  const rigs=new THREE.Group();
   const shapes={box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,10),sphere:new THREE.SphereGeometry(1,10,7),ring:new THREE.TorusGeometry(1,.12,5,20),cone:new THREE.CylinderGeometry(.38,1,1,10)};
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.44,metalness:.42});
   const lightMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.16,emissive:0xffffff,emissiveIntensity:.48});
   const buckets=new Map(),joints=[],hands=[],bots=[],ensembles=[],obstacles=[];
-  const v1=new THREE.Vector3(),v2=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),matrix=new THREE.Matrix4(),inverse=new THREE.Matrix4(),empty=new THREE.Matrix4().makeScale(0,0,0);
+  const v1=new THREE.Vector3(),v2=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),empty=new THREE.Matrix4().makeScale(0,0,0);
   function group(parent,x=0,y=0,z=0){const o=new THREE.Object3D();o.position.set(x,y,z);parent.add(o);return o;}
   function part(parent,shape,color,x,y,z,sx,sy,sz,rotation=null,detail=false,glow=false){
     const o=group(parent,x,y,z);o.scale.set(sx,sy,sz);if(rotation)o.rotation.set(...rotation);
@@ -33,14 +34,19 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
   function rod(p,c,a,b,r=.035,detail=false){
     v1.set(...a);v2.set(...b);const length=v2.distanceTo(v1),o=cyl(p,c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,null,detail);v2.sub(v1).normalize();o.quaternion.setFromUnitVectors(up,v2);return o;
   }
-  function hand(upper,side,target){
+  function hand(upper,side,target,elbowHeight){
     let point=target;
     if(target.isObject3D){upper.updateWorldMatrix(true,true);target.getWorldPosition(v1);upper.worldToLocal(v1);point=v1.toArray();}
-    const elbow=[side*.39,.38,point[2]*.52];rod(upper,SILVER,[side*.27,.61,0],elbow,.065);ball(upper,GOLD,...elbow,.09);
+    const elbow=[side*.39,elbowHeight,point[2]*.52];rod(upper,SILVER,[side*.27,.61,0],elbow,.065);ball(upper,GOLD,...elbow,.09);
     const forearm=rod(upper,SILVER,elbow,point,.055),palm=ball(upper,SILVER,...point,.085);
     if(target.isObject3D)hands.push({upper,target,elbow:new THREE.Vector3(...elbow),forearm,palm});
   }
-  function keys(p,x,y,z,n=9,width=.72){for(let k=0;k<n;k++){box(p,IVORY,x-width/2+(k+.5)*width/n,y,z,width/n*.84,.055,.2);if(k%7!==2&&k%7!==6)box(p,DARK,x-width/2+(k+.83)*width/n,y+.035,z-.045,width/n*.35,.04,.11,null,true);}}
+  function keys(p,x,y,z,n,width,blackOffset=-.045){
+    for(let k=0;k<n;k++){
+      box(p,IVORY,x-width/2+(k+.5)*width/n,y,z,width/n*.84,.055,.2);
+      if(k%7!==2&&k%7!==6)box(p,DARK,x-width/2+(k+.83)*width/n,y+.035,z+blackOffset,width/n*.35,.04,.11,null,true);
+    }
+  }
   function trumpet(p,sax=false){
     // A bent leadpipe meets the robot's mouth, then loops into its bell.
     const metal=sax?GOLD:'#e4c17e';rod(p,metal,[0,.92,.22],[.13,.83,.35],.035);
@@ -71,12 +77,27 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
     return [[-.19,.45,.18],group(bellGroup,0,.06,0)];
   }
   function keyboard(p,type){
-    const wide=type==='organ'?1:.8;
-    box(p,type==='organ'?'#764e48':'#4d6975',0,.12,.55,wide,.5,.4);box(p,GOLD,0,.41,.55,wide+.06,.04,.45);keys(p,0,.4,.77,11,wide);
+    const organ=type==='organ',wide=organ?1:.8;
+    box(p,organ?'#764e48':'#4d6975',0,.12,.55,wide,.5,.4);
+    box(p,GOLD,0,.41,.55,wide+.06,.04,.45);
     for(let s of [-1,1])rod(p,DARK,[s*wide*.38,0,.55],[s*wide*.38,-.6,.55],.055);
-    if(type==='organ')for(let i=0;i<7;i++){const h=.2+Math.sin(i*Math.PI/6)*.38;cyl(p,GOLD,-.36+i*.12,.42+h/2,.48,.035,h);cyl(p,DARK,-.36+i*.12,.425+h,.48,.026,.015,null,true);}
-    else for(let i=0;i<9;i++)box(p,SILVER,-.34+i*.085,.45,.52,.055,.025,.25-(i%3)*.02,null,true);
-    const wrist=group(p,-.2,.48,.74);joints.push({kind:'keys',node:wrist,base:.48,phase:bots.length,amount:.027});return [wrist,group(wrist,.4,0,0)];
+    if(organ){
+      // The player faces +Z. Put the keys within reach and the pipes behind them.
+      keys(p,0,.4575,.435,11,wide,.045);
+      const pipeZ=.67;
+      for(let i=0;i<7;i++){
+        const h=.2+Math.sin(i*Math.PI/6)*.38,x=-.36+i*.12;
+        cyl(p,GOLD,x,.43+h/2,pipeZ,.035,h);
+        cyl(p,DARK,x,.435+h,pipeZ,.026,.015,null,true);
+      }
+    }else{
+      keys(p,0,.4,.77,11,wide);
+      for(let i=0;i<9;i++)box(p,SILVER,-.34+i*.085,.45,.52,.055,.025,.25-(i%3)*.02,null,true);
+    }
+    const reach=organ?.39:.74,height=organ?.58:.48;
+    const wrist=group(p,-.2,height,reach);
+    joints.push({kind:'keys',node:wrist,base:height,phase:bots.length,amount:.027});
+    return [wrist,group(wrist,.4,0,0)];
   }
   function instrument(p,type){
     if(type==='trumpet'||type==='sax')return trumpet(p,type==='sax');
@@ -122,7 +143,8 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
       if((ei+mi)%3===0)part(head,'sphere',bodyColor,0,0,0,.25,.23,.2);else box(head,bodyColor,0,0,0,.43,.39,.35);
       box(head,DARK,0,.015,.185,.34,.12,.03);for(let s of [-1,1])ball(head,'#ffe4a1',s*.09,.02,.212,.035,false,true);box(head,SILVER,0,-.105,.195,.13,.018,.02,null,true);
       cyl(head,def.color,0,.24,0,.29,.05);if(ei===0||ei===3){cyl(head,def.color,0,.36,0,.19,.23);box(head,GOLD,0,.33,.195,.28,.035,.015,null,true);}else if(ei===1){part(head,'cone',def.accent,0,.36,0,.22,.25,.22);ball(head,IVORY,0,.5,0,.065);}else {part(head,'sphere',def.accent,0,.27,0,.25,.09,.22);ball(head,GOLD,.16,.3,.12,.035,true);}
-      const targets=instrument(upper,type);hand(upper,-1,targets[0]);hand(upper,1,targets[1]);
+      const targets=instrument(upper,type),elbowHeight=type==='organ'?.49:.38;
+      hand(upper,-1,targets[0],elbowHeight);hand(upper,1,targets[1],elbowHeight);
       const rig={bot,upper,head,type,phase:ei*.85+mi*1.63,home:bot.position.clone()};bots.push(rig);members.push(rig);
       // Only the actual torso/feet footprint, never the whole ensemble circle.
       obstacles.push({x:world.x,z:world.z,radius:.35,minY:bot.position.y,maxY:bot.position.y+1.9,kind:'band-robot',id:`${def.id}-${mi}`});
@@ -135,8 +157,14 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
     b.items.forEach((item,i)=>b.mesh.setColorAt(i,item.color));b.mesh.instanceColor.needsUpdate=true;root.add(b.mesh);
   }
   function syncMatrices(){
-    root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
-    for(const b of buckets.values()){for(let i=0;i<b.items.length;i++){const item=b.items[i];if(!high&&item.detail)b.mesh.setMatrixAt(i,empty);else{matrix.multiplyMatrices(inverse,item.node.matrixWorld);b.mesh.setMatrixAt(i,matrix);}}b.mesh.instanceMatrix.needsUpdate=true;}
+    rigs.updateMatrixWorld(true);
+    for(const b of buckets.values()){
+      for(let i=0;i<b.items.length;i++){
+        const item=b.items[i];
+        b.mesh.setMatrixAt(i,!high&&item.detail?empty:item.node.matrixWorld);
+      }
+      b.mesh.instanceMatrix.needsUpdate=true;
+    }
   }
   syncMatrices();
   function setEnabled(value){enabled=!!value&&!disposed;root.visible=enabled;if(!enabled){lastBeat=-1;lastEnsemble=-1;audibleEnsemble=null;}}
@@ -154,7 +182,7 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
         else if(j.kind==='keys')j.node.position.y=j.base+Math.max(0,Math.sin(a*2))*j.amount;
         else if(j.kind==='accordion')j.node.scale.x=1+Math.sin(a*.25)*j.amount;
       }
-      rigs.updateMatrixWorld(true);
+      // getWorldPosition and worldToLocal refresh their own ancestor chains.
       for(const h of hands){h.target.getWorldPosition(v1);h.upper.worldToLocal(v1);h.palm.position.copy(v1);h.forearm.position.copy(v1).add(h.elbow).multiplyScalar(.5);v2.copy(v1).sub(h.elbow);h.forearm.scale.y=v2.length();h.forearm.quaternion.setFromUnitVectors(up,v2.normalize());}
       syncMatrices();
     }

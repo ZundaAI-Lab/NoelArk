@@ -42,7 +42,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:tr
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.info.autoReset=false;$('#world').appendChild(renderer.domElement);
 // Keep the directional sky fill and shadows independent of decorative sky objects.
 scene.add(new THREE.HemisphereLight('#c0e7ff','#26394b',1.1));const skyLight=new THREE.DirectionalLight('#bedbff',1.7);skyLight.position.set(-220,520,260);skyLight.castShadow=true;skyLight.shadow.mapSize.set(4096,4096);Object.assign(skyLight.shadow.camera,{left:-470,right:470,top:470,bottom:-470,near:10,far:1400});skyLight.shadow.bias=-.00015;skyLight.shadow.normalBias=.45;scene.add(skyLight);const warm=new THREE.DirectionalLight('#ffca9a',.8);warm.position.set(60,50,140);scene.add(warm);const fill=new THREE.PointLight('#ffc18a',300,100,1.4);fill.position.set(0,20,0);scene.add(fill);
-const terrain=buildTerrain(scene),architecture=buildArchitecture(scene),park=buildPark(scene),crowd=buildCrowd(scene,{elevation:terrain.elevation}),streetlife=buildStreetLife(scene),expansion=buildExpansion(scene);
+const terrain=buildTerrain(scene),architecture=buildArchitecture(scene),park=buildPark(scene),crowd=buildCrowd(scene,terrain),streetlife=buildStreetLife(scene),expansion=buildExpansion(scene);
 terrain.addOuterHills([...architecture.buildings,...expansion.buildings]);
 // Remove water-bound props before capturing colliders or batching their geometry.
 clearWaterPlacements(scene,terrain,streetlife);

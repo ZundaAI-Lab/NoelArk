@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {THREE,mergeStatic} from '../dist/kit.js';
+import {buildCrowd} from '../dist/crowd.js';
+import {isFlatGround} from '../dist/terrain.js';
+import {BRIDGES,bridgeElevation} from '../dist/bridge-surface.js';
+import {createOuterHills,HILL_START} from '../dist/outer-hills.js';
 import {createWaterSystem,createWaterSurface} from '../dist/water.js';
 
 test('static batching preserves transformed triangles across indexed and ordinary meshes',()=>{
@@ -70,4 +74,47 @@ test('reflections skip empty areas of a canal bounding box and resume at a visib
  assert.equal(renderer.autoClear,false);
  assert.equal(renderer.shadowMap.autoUpdate,true);
  water.dispose();
+});
+
+test('flat-ground shortcut retains full boot sampling on slopes and bridge approaches',()=>{
+ for(const b of BRIDGES){
+  assert.equal(isFlatGround(b.x+b.halfWidth+.3,b.z,.6),false);
+  assert.equal(isFlatGround(b.x,b.z-b.halfLength-.3,.6),false);
+ }
+ assert.equal(isFlatGround(HILL_START-.2,0,.5),false);
+ assert.equal(isFlatGround(0,0,.5),true);
+ const hills=createOuterHills();
+ const elevation=(x,z)=>Math.max(bridgeElevation(x,z),hills.elevation(x,z));
+ const reference=buildCrowd(new THREE.Scene(),{elevation});
+ let probes=0;
+ const crowd=buildCrowd(new THREE.Scene(),{isFlatGround,elevation(x,z){probes++;return elevation(x,z);}});
+ for(const t of [0,3.45,17,73,221,991]){
+  probes=0;
+  const player={x:0,z:115};
+  reference.update(t,1/60,player);
+  crowd.update(t,1/60,player);
+  assert.ok(probes>0&&probes<crowd.count*9);
+  for(const [i,mesh] of crowd.group.children.entries()){
+   assert.deepEqual(mesh.instanceMatrix.array,reference.group.children[i].instanceMatrix.array,mesh.name);
+  }
+ }
+});
+
+test('all moving crowd parts stay inside the culling bounds without changing depth sort centres',()=>{
+ const crowd=buildCrowd(new THREE.Scene());
+ const meshes=crowd.group.children;
+ const centers=meshes.map(m=>{m.computeBoundingSphere();return m.boundingSphere.center.clone();});
+ const matrix=new THREE.Matrix4(),part=new THREE.Sphere();
+ for(const t of [1,30,78,320]){
+  crowd.update(t);
+  for(const [i,m] of meshes.entries()){
+   assert.ok(m.frustumCulled);
+   assert.deepEqual(m.boundingSphere.center,centers[i]);
+   for(let j=0;j<m.count;j++){
+    m.getMatrixAt(j,matrix);
+    part.copy(m.geometry.boundingSphere).applyMatrix4(matrix);
+    assert.ok(part.center.distanceTo(centers[i])+part.radius<=m.boundingSphere.radius,m.name);
+   }
+  }
+ }
 });

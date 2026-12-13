@@ -114,7 +114,7 @@ export function createMilestoneBoats(scene,{terrain}={}){
     const parts=makeModel(type,materials);models.push(parts);
     const typeBoats=[];
     for(let reach=0;reach<4;reach++){
-      const boat={type,reach,index:reach,phase:([.07,.37,.74][type]+reach*.113)%1,speed:.86+reach*.065,position:new THREE.Vector3(),heading:0,bob:0,roll:0};
+      const boat={type,reach,index:reach,matrix:new THREE.Matrix4(),phase:([.07,.37,.74][type]+reach*.113)%1,speed:.86+reach*.065,position:new THREE.Vector3(),heading:0,bob:0,roll:0};
       boats.push(boat);typeBoats.push(boat);
     }
     for(const part of parts){
@@ -131,8 +131,16 @@ export function createMilestoneBoats(scene,{terrain}={}){
       route.at(distance,position);route.at(distance+.04,ahead);
       boat.heading=Math.atan2(ahead.x-position.x,ahead.z-position.z);boat.bob=Math.sin(t*.67+boat.phase*TAU)*.034;boat.roll=Math.sin(t*.51+boat.reach+boat.type)*.017;
       boat.position.copy(position);boat.position.y+=boat.bob;
+      // Every material batch uses the same boat transform.
+      dummy.position.copy(boat.position);
+      dummy.rotation.set(0,boat.heading,boat.roll);
+      dummy.updateMatrix();
+      boat.matrix.copy(dummy.matrix);
     }
-    for(const batch of batches){for(const boat of batch.boats){dummy.position.copy(boat.position);dummy.rotation.set(0,boat.heading,boat.roll);dummy.updateMatrix();batch.mesh.setMatrixAt(boat.index,dummy.matrix);}batch.mesh.instanceMatrix.needsUpdate=true;}
+    for(const batch of batches){
+      for(const boat of batch.boats)batch.mesh.setMatrixAt(boat.index,boat.matrix);
+      batch.mesh.instanceMatrix.needsUpdate=true;
+    }
   }
   positionBoats(0);
   function setEnabled(value){if(disposed)return;enabled=!!value;root.visible=enabled;}
