@@ -17,7 +17,7 @@ function frameHarness(){
   renderPass:{scene:{background:{isColor:true}}},
   camera:{updateProjectionMatrix:noop},
   renderer:{info:{reset:noop},setSize:noop},composer:{render:()=>calls.renders++,setSize:noop},
-  water:{update:noop,render:()=>calls.water++},milestones:{update:noop},
+  boundaryVeil:{update:noop},water:{update:noop,render:()=>calls.water++},milestones:{update:noop},
   terrain:{update:()=>calls.updates++},park:{update:noop},crowd:{update:noop},
   updateDoorTransition:noop,updateMovement:noop,updateVehicles:noop,updateCamera:noop,updateHud:noop
  });

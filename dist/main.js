@@ -24,6 +24,7 @@ import {createGiftMilestones} from './gift-milestones.js';
 import {installGiftMilestoneDialog} from './gift-milestone-dialog.js';
 import {prepareIlluminationTrees} from './milestone-trees.js';
 import {prepareNeonArtLayout} from './neon-art-layout.js';
+import {createBoundaryVeil} from './boundary-veil.js';
 import {createVehicleCamera} from './vehicle-camera.js';
 import {resolveSceneryPosition,moveThroughScenery,findFreeSceneryPosition} from './scenery-motion.js';
 import {createExperiences} from './experiences.js';
@@ -75,6 +76,7 @@ const snowSculptureCollision=createVehicleWorldCollision(snowSculptures.roots);
 sceneryCollision=combineVehicleWorldCollisions([sceneryCollision,snowSculptureCollision]);
 worldCollision=combineVehicleWorldCollisions([worldCollision,snowSculptureCollision]);
 const merged=mergeStatic(scene);scene.traverse(o=>{if(o.isMesh&&!o.userData.water&&!o.material.map&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
+const boundaryVeil=createBoundaryVeil(scene,CITY_RADIUS,terrain.elevation);
 const composer=new EffectComposer(renderer);
 const renderPass=new RenderPass(scene,camera);
 composer.addPass(renderPass);
@@ -253,6 +255,7 @@ function updateWorld(dt){
  }
  milestones.update(elapsed,dt,{player,camera,outdoors:!interior,audible:started&&!aerial&&!interior&&!ride&&!mobility.active&&!doorTransition&&!anyDialog()&&!document.hidden});
  updateCamera(dt);
+ boundaryVeil.update(elapsed,started&&!interior&&!aerial&&!ride?player:null,mobility.active);
  hudTick+=dt;
  if(hudTick>.15){updateHud();hudTick=0;}
 }
