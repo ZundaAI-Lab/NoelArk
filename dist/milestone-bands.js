@@ -1,15 +1,16 @@
+import {BAND_BPM,BAND_RANGE} from './band-music.js';
 import * as THREE from './vendor/three.module.js';
 
 // The instruments are modelled around their playing poses. Only primitive
 // instances render; the articulated Object3D hierarchy is a lightweight rig.
 const GOLD='#d6b16b', DARK='#19383e', SILVER='#bacbd0', IVORY='#f1dfb5';
 const ENSEMBLES=[
-  {id:'steam-brass',x:-302,z:0,face:Math.PI/2,color:'#426b65',accent:'#b86552',parts:['tuba','trumpet','drum'],layout:[[-1.2,0,.12],[.15,-.4,0],[1.35,.25,-.15]],melody:[62,66,69,null,74,69,66,null]},
-  {id:'crystal-chimes',x:291,z:-48,face:-.644,color:'#8ca9b4',accent:'#7d8bb8',parts:['bells','vibes','chimes'],layout:[[-1.35,.1,.15],[0,-.45,0],[1.3,.25,-.18]],melody:[86,null,81,78,null,83,81,null]},
-  {id:'academy-strings',x:-25,z:-310,face:0,color:'#354c63',accent:'#be7282',parts:['violin','cello','harp'],layout:[[-1.25,.25,.15],[0,-.4,-.08],[1.25,.25,-.2]],melody:[74,76,78,81,78,76,74,null]},
-  {id:'theatre-swing',x:40,z:310,face:Math.PI,color:'#643e53',accent:'#d6aa70',parts:['bass','sax','drum','trumpet'],layout:[[-1.55,-.1,.16],[-.5,-.65,.05],[.7,-.65,-.04],[1.55,.25,-.22]],melody:[69,null,74,78,null,76,74,66]},
-  {id:'gift-corner',x:-51,z:77,face:2.498,color:'#467475',accent:'#c46f69',parts:['organ','accordion','tambourine'],layout:[[-1.3,.1,.15],[.05,-.4,0],[1.4,.2,-.2]],melody:[74,78,81,78,76,74,69,null]},
-  {id:'tree-lullaby',x:42,z:59,face:.464,color:'#52736c',accent:'#b9866c',parts:['celesta','flute','bell'],layout:[[-1.25,.15,.13],[.05,-.45,0],[1.3,.25,-.18]],melody:[81,null,78,null,74,76,78,null]}
+  {id:'steam-brass',x:-302,z:0,face:Math.PI/2,color:'#426b65',accent:'#b86552',parts:['tuba','trumpet','drum'],layout:[[-1.2,0,.12],[.15,-.4,0],[1.35,.25,-.15]]},
+  {id:'crystal-chimes',x:291,z:-48,face:-.644,color:'#8ca9b4',accent:'#7d8bb8',parts:['bells','vibes','chimes'],layout:[[-1.35,.1,.15],[0,-.45,0],[1.3,.25,-.18]]},
+  {id:'academy-strings',x:-25,z:-310,face:0,color:'#354c63',accent:'#be7282',parts:['violin','cello','harp'],layout:[[-1.25,.25,.15],[0,-.4,-.08],[1.25,.25,-.2]]},
+  {id:'theatre-swing',x:40,z:310,face:Math.PI,color:'#643e53',accent:'#d6aa70',parts:['bass','sax','drum','trumpet'],layout:[[-1.55,-.1,.16],[-.5,-.65,.05],[.7,-.65,-.04],[1.55,.25,-.22]]},
+  {id:'gift-corner',x:-51,z:77,face:2.498,color:'#467475',accent:'#c46f69',parts:['organ','accordion','tambourine'],layout:[[-1.3,.1,.15],[.05,-.4,0],[1.4,.2,-.2]]},
+  {id:'tree-lullaby',x:42,z:59,face:.464,color:'#52736c',accent:'#b9866c',parts:['celesta','flute','bell'],layout:[[-1.25,.15,.13],[.05,-.45,0],[1.3,.25,-.18]]}
 ];
 
 export function createMilestoneBands(scene,{terrain,audio}={}){
@@ -145,13 +146,13 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
       cyl(head,def.color,0,.24,0,.29,.05);if(ei===0||ei===3){cyl(head,def.color,0,.36,0,.19,.23);box(head,GOLD,0,.33,.195,.28,.035,.015,null,true);}else if(ei===1){part(head,'cone',def.accent,0,.36,0,.22,.25,.22);ball(head,IVORY,0,.5,0,.065);}else {part(head,'sphere',def.accent,0,.27,0,.25,.09,.22);ball(head,GOLD,.16,.3,.12,.035,true);}
       const targets=instrument(upper,type),elbowHeight=type==='organ'?.49:.38;
       hand(upper,-1,targets[0],elbowHeight);hand(upper,1,targets[1],elbowHeight);
-      const rig={bot,upper,head,type,phase:ei*.85+mi*1.63,home:bot.position.clone()};bots.push(rig);members.push(rig);
+      const rig={bot,upper,head,type,phase:ei*.85+mi*1.63,position:world};bots.push(rig);members.push(rig);
       // Only the actual torso/feet footprint, never the whole ensemble circle.
       obstacles.push({x:world.x,z:world.z,radius:.35,minY:bot.position.y,maxY:bot.position.y+1.9,kind:'band-robot',id:`${def.id}-${mi}`});
     });
     ensembles.push({...def,root:band,members});
   });
-  let high=true,enabled=false,disposed=false,lastVisual=-Infinity,lastBeat=-1,lastEnsemble=-1,audibleEnsemble=null;
+  let high=true,enabled=false,disposed=false,lastVisual=-Infinity,audibleEnsemble=null;
   for(const [key,b] of buckets){
     b.mesh=new THREE.InstancedMesh(shapes[b.shape],b.glow?lightMaterial:material,b.items.length);b.mesh.name=`band-${key}`;b.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);b.mesh.castShadow=false;b.mesh.receiveShadow=true;b.mesh.frustumCulled=false;
     b.items.forEach((item,i)=>b.mesh.setColorAt(i,item.color));b.mesh.instanceColor.needsUpdate=true;root.add(b.mesh);
@@ -167,13 +168,21 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
     }
   }
   syncMatrices();
-  function setEnabled(value){enabled=!!value&&!disposed;root.visible=enabled;if(!enabled){lastBeat=-1;lastEnsemble=-1;audibleEnsemble=null;}}
+  function quiet(){
+    if(audibleEnsemble!==null)audio?.stopBand?.();
+    audibleEnsemble=null;
+  }
+  function setEnabled(value){
+    enabled=!!value&&!disposed;
+    root.visible=enabled;
+    if(!enabled)quiet();
+  }
   function setQuality(value){high=!!value;syncMatrices();}
   function update(t,dt,context={}){
     if(!enabled||disposed||!Number.isFinite(t))return;
-    if(context.outdoors===false){lastBeat=Math.floor(t*(74/60)*2);lastEnsemble=-1;audibleEnsemble=null;return;}
+    if(context.outdoors===false){quiet();return;}
     if(t-lastVisual>=(high?1/30:1/15)||t<lastVisual){
-      lastVisual=t;const beat=t*(74/60)*Math.PI*2;
+      lastVisual=t;const beat=t*(BAND_BPM/60)*Math.PI*2;
       for(const bot of bots){bot.upper.rotation.z=['organ','celesta','vibes','bells','harp','drum'].includes(bot.type)?0:Math.sin(beat*.5+bot.phase)*.025;bot.head.rotation.y=Math.sin(t*.36+bot.phase)*.09;}
       for(const j of joints){const a=beat+j.phase;
         if(j.kind==='bow')j.node.position.x=j.base+Math.sin(a*.5)*j.amount;
@@ -186,18 +195,15 @@ export function createMilestoneBands(scene,{terrain,audio}={}){
       for(const h of hands){h.target.getWorldPosition(v1);h.upper.worldToLocal(v1);h.palm.position.copy(v1);h.forearm.position.copy(v1).add(h.elbow).multiplyScalar(.5);v2.copy(v1).sub(h.elbow);h.forearm.scale.y=v2.length();h.forearm.quaternion.setFromUnitVectors(up,v2.normalize());}
       syncMatrices();
     }
-    const beatIndex=Math.floor(t*(74/60)*2),p=context.player;
-    if(!context.audible||!audio?.isEnabled?.()||!p){lastBeat=beatIndex;lastEnsemble=-1;audibleEnsemble=null;return;}
-    let index=-1,distance=24;
-    for(let i=0;i<ensembles.length;i++){const e=ensembles[i],d=Math.hypot(p.x-e.x,p.z-e.z);if(d<distance){distance=d;index=i;}}
-    audibleEnsemble=index<0?null:ensembles[index].id;
-    // Never catch up missed notes after a hidden tab, doorway, or slow frame.
-    if(index!==lastEnsemble){lastBeat=beatIndex;lastEnsemble=index;return;}
-    if(index<0||beatIndex===lastBeat)return;lastBeat=beatIndex;
-    const e=ensembles[index],gain=Math.max(0,1-distance/24)**2,note=e.melody[beatIndex%8],hz=n=>440*2**((n-69)/12);
-    if(note!==null)audio.tone(hz(note),index===1?.5:.24,index===0||index===3?'triangle':'sine',.045*gain);
-    if(beatIndex%4===0)audio.tone(hz([50,47,43,45][Math.floor(beatIndex/8)%4]),.55,'sine',.032*gain);
-    if((index===0||index===3)&&beatIndex%4===2)audio.tone(130,.055,'triangle',.025*gain);
+    const p=context.player;
+    if(!p||!(context.hearBands??context.audible)){quiet();return;}
+    let closest=null,distance=BAND_RANGE;
+    for(const e of ensembles){
+      const d=Math.hypot(p.x-e.x,p.z-e.z,context.altitude??0);
+      if(d<distance){distance=d;closest=e;}
+    }
+    if(!closest){quiet();return;}
+    audibleEnsemble=audio?.updateBand?.(closest,p,context.yaw??0,distance,t)??null;
   }
   function inspect(){let triangles=0,instances=0;for(const b of buckets.values()){const g=shapes[b.shape];triangles+=(g.index?g.index.count:g.attributes.position.count)/3*b.items.filter(o=>high||!o.detail).length;instances+=b.items.length;}
     return {enabled,quality:high?'high':'low',ensembleCount:ensembles.length,robotCount:bots.length,drawCalls:buckets.size,instances,triangles,newLights:0,audibleEnsemble,ensembles:ensembles.map(e=>({id:e.id,x:e.x,z:e.z,instruments:e.parts.slice()})),obstacles:obstacles.map(o=>({...o}))};

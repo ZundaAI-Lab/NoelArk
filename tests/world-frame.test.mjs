@@ -13,7 +13,7 @@ function frameHarness(){
   requestAnimationFrame:()=>calls.queued++,onLanguageChange:fn=>languages.push(fn),
   window:{addEventListener:(name,fn)=>events[name]=fn},innerWidth:800,innerHeight:600,
   document:{hidden:false},interior:null,started:true,aerial:false,ride:null,doorTransition:null,
-  mobility:{active:null},anyDialog:()=>gameDialog.open,player:{},markers:[],scene:{matrixWorldAutoUpdate:true,updateMatrixWorld:()=>calls.matrices=(calls.matrices??0)+1},
+  audio:{stopBand:noop},yaw:0,mobility:{active:null},anyDialog:()=>gameDialog.open,player:{},markers:[],scene:{matrixWorldAutoUpdate:true,updateMatrixWorld:()=>calls.matrices=(calls.matrices??0)+1},
   renderPass:{scene:{background:{isColor:true}}},
   camera:{updateProjectionMatrix:noop},
   renderer:{info:{reset:noop},setSize:noop},composer:{render:()=>calls.renders++,setSize:noop},

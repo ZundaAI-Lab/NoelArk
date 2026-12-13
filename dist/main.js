@@ -135,7 +135,7 @@ $('#city-map').addEventListener('click',e=>{const pin=e.target.closest('[data-zo
 $('#city-map').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const pin=e.target.closest('[data-zone]');if(pin){e.preventDefault();warp(+pin.dataset.zone)}}});
 function anyDialog(){return !!document.querySelector('dialog[open]')}
 function showMap(){if(doorTransition)return;gifts.reload();rewardedBuildings.sync();refreshGiftMap();if(ride)endRide();keys.clear();const p=interior?returnState.position:player;$('#map-player').setAttribute('cx',238+p.x*MAP_SCALE);$('#map-player').setAttribute('cy',216+p.z*MAP_SCALE);$('#map-dialog').showModal()}
-function start(){started=true;aerial=false;$('#welcome').hidden=true;document.body.classList.add('playing');$('#camera-label').textContent='STREET VIEW';}
+function start(){audio.startAmbience();started=true;aerial=false;$('#welcome').hidden=true;document.body.classList.add('playing');$('#camera-label').textContent='STREET VIEW';}
 function warp(i){
  const z=zones[i];
  if(z.buildingId)return goToDoor(z.buildingId);
@@ -253,7 +253,12 @@ function updateWorld(dt){
    marker.position.y=3.6+Math.sin(elapsed*1.5+marker.parent.position.x)*.2;
   }
  }
- milestones.update(elapsed,dt,{player,camera,outdoors:!interior,audible:started&&!aerial&&!interior&&!ride&&!mobility.active&&!doorTransition&&!anyDialog()&&!document.hidden});
+ const inTown=started&&!aerial&&!interior&&!ride&&!doorTransition&&!document.hidden;
+ const audible=inTown&&!anyDialog();
+ milestones.update(elapsed,dt,{
+  player,camera,outdoors:!interior,audible:audible&&!mobility.active,
+  hearBands:audible||(inTown&&$('#settings-dialog').open),yaw,altitude:mobility.active?.state.y??0
+ });
  updateCamera(dt);
  boundaryVeil.update(elapsed,started&&!interior&&!aerial&&!ride?player:null,mobility.active);
  hudTick+=dt;
@@ -285,6 +290,7 @@ function frame(now){
  // Advance the wall clock even while paused so closing a game cannot jump time.
  last=now;
  if(gameDialog.open){
+  audio.stopBand();
   if(worldNeedsRender)renderWorld();
   return;
  }

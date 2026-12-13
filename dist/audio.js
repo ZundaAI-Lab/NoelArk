@@ -1,11 +1,13 @@
 // Original 64-bar soundtrack (bgm-score.js), synthesized locally after a gesture.
 // No recorded tracks, downloads, or audio are started on page load.
+import { createBandPlayer } from './band-music.js';
 import { compileScore, BGM_TEMPO, LOOP_BEATS } from './bgm-score.js';
 
 export function createAudio(onEnabledChange) {
   let context = null, master = null, instrumentBus = null, musicBus = null, gameBus = null;
   let enabled = false, timer = null, noiseBuffer = null;
   const voices = new Set();
+  let townStarted = false, bands = null, musicConnected = false;
   // The effects echo keeps the original tempo-synced timing of the town cues.
   const echoBeat = 60 / 74;
   const score = compileScore(), secondsPerBeat = 60 / BGM_TEMPO, loopSeconds = LOOP_BEATS * secondsPerBeat;
@@ -30,7 +32,8 @@ export function createAudio(onEnabledChange) {
       instrumentBus = context.createGain(); instrumentBus.gain.value = .6;
       instrumentBus.connect(master);
       musicBus = context.createGain(); musicBus.gain.value=focused?0:1;
-      connectMusic();
+      // Street musicians go directly to the limiter, independent of both sound switches.
+      bands = createBandPlayer(context, compressor, musicNote, envelope);
       // A low, filtered echo suggests an open snowy square without a long wash.
       const delay = context.createDelay(2), feedback = context.createGain();
       const wet = context.createGain(), lowpass = context.createBiquadFilter();
@@ -87,9 +90,22 @@ export function createAudio(onEnabledChange) {
     master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0, now, .035);
     silenceVoices(false);
   }
+  // Starting the tour is a user gesture even if BGM is never switched on.
+  function startAmbience() {
+    if (!init()) return;
+    townStarted = true;
+    if (!document.hidden && context.state !== 'running') context.resume().catch(() => {});
+  }
+  function stopBand() { bands?.stop(); }
+  function updateBand(band, player, yaw, distance, time) {
+    if (!townStarted || document.hidden || inGame) { stopBand(); return null; }
+    return bands.update(band, player, yaw, distance, time);
+  }
   function toggle() {
     if (enabled) { stop(); return false; }
     if (!init()) { onEnabledChange?.(false); return false; }
+    // Defer the long hall impulse until the soundtrack is actually requested.
+    if (!musicConnected) { connectMusic(); musicConnected = true; }
     enabled = true; onEnabledChange?.(true);
     context.resume().then(() => {
       if (!enabled) return;
@@ -112,8 +128,8 @@ export function createAudio(onEnabledChange) {
   document.addEventListener('visibilitychange', () => {
     if (!context) return;
     if (document.hidden) {
-      clearScheduler(); silenceVoices(); context.suspend().catch(() => {});
-    } else if (enabled || (inGame && gameSound)) {
+      clearScheduler(); bands?.stop(true); silenceVoices(); context.suspend().catch(() => {});
+    } else if (townStarted || enabled || (inGame && gameSound)) {
       context.resume().then(() => { if (enabled && !document.hidden) beginScheduler(); }).catch(stop);
     }
   });
@@ -173,6 +189,7 @@ export function createAudio(onEnabledChange) {
   }
   function beginGame(){
     clearGame();
+    stopBand();
     inGame=true;
     focusExperience(true);
     setGameSound(gameSound);
@@ -310,12 +327,12 @@ export function createAudio(onEnabledChange) {
     return noiseBuffer;
   }
   // One music note: its sources, filters and envelopes, released together.
-  function musicNote(pan = 0) {
+  function musicNote(pan = 0, bus = musicBus, registry = voices) {
     const nodes = [], sources = [];
-    let out = musicBus;
-    if (context.createStereoPanner) {
+    let out = bus;
+    if (pan !== null && context.createStereoPanner) {
       const panner = context.createStereoPanner(); panner.pan.value = Math.max(-1, Math.min(1, pan));
-      panner.connect(musicBus); nodes.push(panner); out = panner;
+      panner.connect(bus); nodes.push(panner); out = panner;
     }
     const note = {
       out,
@@ -343,11 +360,11 @@ export function createAudio(onEnabledChange) {
       },
       finish(end) {
         if (!sources.length) return;
-        const entry = { osc: { stop() { for (const source of sources) { try { source.stop(); } catch {} } } } };
-        voices.add(entry);
+        const entry = { osc: { stop(at) { for (const source of sources) { try { source.stop(at); } catch {} } } } };
+        registry.add(entry);
         sources[0].onended = () => {
           for (const node of [...sources, ...nodes]) { try { node.disconnect(); } catch {} }
-          voices.delete(entry);
+          registry.delete(entry);
         };
         for (const source of sources) source.stop(end);
       }
@@ -481,6 +498,6 @@ export function createAudio(onEnabledChange) {
     }
   }
   const musicPosition = () => ({ cursor, loopStart, loopSeconds });
-  return { toggle, isEnabled: () => enabled, play, stop, tone, firework, focusExperience,
+  return { startAmbience, updateBand, stopBand, toggle, isEnabled: () => enabled, play, stop, tone, firework, focusExperience,
     beginGame, endGame, cue, sustain, setGameSound, gameSoundEnabled:()=>gameSound };
 }
