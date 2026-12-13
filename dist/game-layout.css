@@ -12,7 +12,7 @@
 .game-fit-surface .bespoke-stage{position:static}
 .game-fit-surface .bespoke-controls{max-height:none;overflow:visible}
 .game-fit-surface .game-area{min-height:0!important;overflow:visible}
-.game-fit-surface .play-objective,.game-fit-surface>.game-rules{margin:0 0 6px;font-size:15px;line-height:1.4}
+.game-fit-surface .play-objective,.game-fit-surface>.game-rules{text-align:left;margin:0 0 6px;font-size:15px;line-height:1.4}
 .game-fit-surface .game-score{padding:5px 0}
 .game-fit-surface .bespoke-status,.game-fit-surface #arcade-message{box-sizing:border-box;height:auto;min-height:2.7em;max-height:none;overflow:visible;margin:4px 0;padding-top:0!important;font-size:14px;line-height:1.35}
 .bespoke-status,.bespoke-status:empty,#arcade-message{display:block;height:3.2em;min-height:3.2em;max-height:3.2em;overflow:auto;margin:8px 0;line-height:1.6}

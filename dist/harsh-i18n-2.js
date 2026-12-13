@@ -23,7 +23,7 @@ export const pairs=[
 ['観測した動きから、次の夜を捉えました。','You used the observed motion to predict the next night.'],
 ['観測点の間隔と曲がりを見て、次の夜を予想しよう。','Watch the spacing and curve of the observations to predict the next night.'],
 ['灯りを生む水の物語','How water lights the lamp'],
-["六枚の絵を並べ、灯りが点いた原因を順にたどろう。","Arrange six pictures to trace the causes of the light turning on."],
+["電灯が点いた場面を左端に置き、時間をさかのぼって六枚の絵を並べよう。","Arrange six pictures from left to right, tracing the lit lamp back to its cause."],
 ["絵をドラッグするか二枚を順にタップして入れ替えます。左から右へ、電灯が点いた結果から雪が積もった原因までさかのぼるように並べます。六枚が正しい順番になると完成です。","Drag a picture or tap two pictures in succession to swap them. From left to right, trace the chain backward from the light turning on to snow accumulating. Arrange all six in the correct order to finish."],
 ['結果から、原因へ','From effect to cause'],
 ['雪が積もる','Snow gathers'],['雪が溶ける','Snow melts'],['水が流れる','Water flows'],['水車が回る','Wheel turns'],['発電する','Power flows'],['電灯が点く','Lamp lights'],
@@ -76,7 +76,7 @@ pairs.push(...[
     "金の照準を上下に動かして望遠鏡を押します。最初は直線、次は曲線、最後は四夜目を隠します。予測の近さを三回分採点。65点以上でプレゼント。",
     "Move the gold sight vertically, then press the telescope. First predict a line, then a curve; the last forecast hides the fourth night. Three forecasts score by accuracy. Earn a gift at 65 points."
   ],
-  ["六本の列車の出発順を決め、すべて締切までに到着させよう。","Schedule six trains to arrive before their deadlines."],
+  ["列車六本を締切に間に合う順に並べ、右下の信号で出発させよう。","Put all six trains in order to meet their deadlines, then tap the lower-right signal."],
   [
     "上の列車を二つ選ぶかドラッグして順番を交換。表の「出発可」より早くは出られず、走行中は次を出せません。色の棒が予定、金の線が締切。計画中は時計が止まります。信号で運行し、六本中五本でプレゼント。",
     "Select two trains or drag to swap their order. A train cannot leave before its Ready time or while another is travelling. Colored bars show the plan; gold marks show deadlines. The clock stops while planning. Start with the signal; five of six on-time trains earn a gift."
@@ -155,14 +155,14 @@ pairs.push(...[["三隻の灯りの合図を覚え、短押し・長押しで再
 pairs.push(['八部材以内で、荷車が渡れる三角の橋を組もう。','Build a triangular bridge that carries the cart with at most eight beams.'],['破線を押して梁を追加・撤去。八部材で三角形をつないで支えます。未完成でも荷車で試走。赤くたわむ場所を観察し、工具で同じ橋を直せます。','Tap dashed lines to add or remove beams. Connect triangles within eight beams. Test even an unfinished bridge. Watch where it bends red; use the tools to repair the same bridge.'],['荷車で試す','Test with the cart'],['橋を直す','Repair the bridge']);
 
 // R5: visible material and asymmetric supports.
-pairs.push(...[["限られた木材で橋を作り、荷車を向こう岸へ渡そう。","Build a bridge with limited timber and get the cart across."],["点から点へドラッグして梁を張り、梁をタップして外します。木材は23までで、長い梁ほど多く消費し、圧縮で曲がりやすくなります。緑の固定支点を活用して橋を試走し、失敗したら工具で修正します。","Drag between joints to add beams and tap beams to remove them. You have 23 units of timber; longer beams cost more and buckle more easily under compression. Use the green fixed supports, test the bridge and repair it with the tool if needed."],["木材","Timber"],["梁の最長","Max. span"],["点を結ぶ · 梁を押すと外す","Join pins · Tap beams to remove"]]);
+pairs.push(...[["点を結んで橋を架け、荷車を渡そう。梁はタップで外せます。","Connect the dots to build a bridge for the cart. Tap a beam to remove it."],["点から点へドラッグして梁を張り、梁をタップして外します。木材は23までで、長い梁ほど多く消費し、圧縮で曲がりやすくなります。緑の固定支点を活用して橋を試走し、失敗したら工具で修正します。","Drag between joints to add beams and tap beams to remove them. You have 23 units of timber; longer beams cost more and buckle more easily under compression. Use the green fixed supports, test the bridge and repair it with the tool if needed."],["木材","Timber"],["梁の最長","Max. span"],["点を結ぶ · 梁を押すと外す","Join pins · Tap beams to remove"]]);
 
 // Player-review revisions: keep instructions tied to the current rules.
 for(const [id,goal,rules] of [
- ['parcel-22','Dive and bring three pearls to the boat within 60 seconds.','Hold the board to swim toward that point. Collect pearls from slowly moving open clams and carry them beneath the boat to unload and refill oxygen. Moving jellyfish drain oxygen on contact. Deliver all three within 60 seconds of your first input.'],
+ ['parcel-22','Hold to swim and bring three pearls to the boat within 60 seconds.','Hold the board to swim toward that point. Collect pearls from slowly moving open clams and carry them beneath the boat to unload and refill oxygen. Moving jellyfish drain oxygen on contact. Deliver all three within 60 seconds of your first input.'],
  ['parcel-27','Reflect light with three crystal mirrors and guide it into the receiver.','Drag the gold handles to turn the three crystal mirrors. Look at the rocks and gaps to plan each reflection toward the receiver on the right. Keep the receiver glowing green to complete the puzzle.'],
- ['parcel-29','Arrange six trains so every train arrives before its deadline.','Select or drag two trains to swap their order. Trains depart one at a time from left to right, never before the departure time on their card. Make every arrival meet its deadline, then press the signal at the lower right of the board. Each arrival time and result appears only after that train has crossed the track.'],
- ['parcel-30','Adjust the gold pegs to tune three strings within 45 seconds.','Drag the gold pegs at the top of the harp vertically to tune each string. Compare the reference waveform above with the string waveform below. When the beating settles and the green ring completes a circle, advance to the next string. Tune all three within 45 seconds of your first input. You can also check by listening.']
+ ['parcel-29','Put all six trains in order to meet their deadlines, then tap the lower-right signal.','Select or drag two trains to swap their order. Trains depart one at a time from left to right, never before the departure time on their card. Make every arrival meet its deadline, then press the signal at the lower right of the board. Each arrival time and result appears only after that train has crossed the track.'],
+ ['parcel-30','Move the gold pegs up or down to tune three strings within 45 seconds.','Drag the gold pegs at the top of the harp vertically to tune each string. Compare the reference waveform above with the string waveform below. When the beating settles and the green ring completes a circle, advance to the next string. Tune all three within 45 seconds of your first input. You can also check by listening.']
 ])pairs.push([harshRevisions2[id].goal,goal],[harshRevisions2[id].rules,rules]);
 pairs.push(
  ['選んだ結晶を回す','Rotate selected mirror'],['光を通す','Send light'],['結晶をドラッグで配置・選んで回転','Drag to place; select to rotate'],['受光口','Receiver'],
@@ -171,6 +171,6 @@ pairs.push(
  ['酸素','Oxygen'],['長押しで泳ぐ','Hold to swim'],['クラゲに接触！ 酸素が減りました。','Jellyfish contact! Oxygen lost.'],['三つの真珠を船へ届けました。','All three pearls delivered to the boat.'],['酸素がなくなりました。','You ran out of oxygen.'],['制限時間です。','Time is up.']
 );
 
-pairs.push(['金のペグを上下に動かす','Move the gold peg vertically'],['列車を入れ替え、全車を締切までに到着させよう','Reorder trains so every arrival meets its deadline'],['左から順に出発  →','Depart from left to right  →'],['順番が決まったら信号を押す','Press the signal when your order is ready'],['遅れ','Late'],['締切に間に合った列車の数を記録しました。','The trains arriving on time have been counted.']);
+pairs.push(['金のペグを上下に動かす','Move the gold peg vertically'],['列車を入れ替え、全車を締切までに到着させよう','Reorder trains so every arrival meets its deadline'],["出発順 →","Departure order →"],['順番が決まったら信号を押す','Press the signal when your order is ready'],['遅れ','Late'],['締切に間に合った列車の数を記録しました。','The trains arriving on time have been counted.']);
 
 pairs.push(['見本','Reference'],['基準弦と調整中の弦を聴く','Listen to reference and current string']);

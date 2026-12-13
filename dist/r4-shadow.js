@@ -39,7 +39,7 @@ function photograph(){if(done||drag)return;done=true;draw();api.finish(shadowMat
 function draw(){const polys=projectComposite(actors,light),match=shadowMatch(polys);q.fillStyle='#102d3a';q.fillRect(0,0,660,400);
 // The beam is drawn ONCE, not once per blocker. All three lie inside its continuous volume.
 const source=shadowSource(light);q.globalAlpha=.14;poly([[source.x,source.y],[35,SHADOW_SPACE.screenDepthY],[625,SHADOW_SPACE.screenDepthY]],'#edc777');q.globalAlpha=1;
-q.fillStyle='#dbe2d1';q.fillRect(29,37,602,176);txt('ひとつの影',330,25,16);
+q.fillStyle='#dbe2d1';q.fillRect(29,37,602,176);
 // One raster union: overlapping shadows have exactly the same ink.
 for(let i=0;i<CELLS.length;i++){if(!targetMask[i]&&!match.mask[i])continue;const [x,y]=CELLS[i];q.fillStyle=match.mask[i]?(targetMask[i]?'#263e46':'#aa6867'):'#c3ac6d';q.fillRect(x-1,y-1,2,2);}
 // Target contour only at the boundary of the union, never internal actor outlines.

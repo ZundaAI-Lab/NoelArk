@@ -63,7 +63,7 @@ export function paper(api){
  const {canvas,ctx:q,point}=board(api);let path=[],drag=false,opened=false,time=0,score=0;
  function snow(x,y,p,color){q.save();q.translate(x,y);q.fillStyle=color;const wedge=snowCrystalPath(p);for(let i=0;i<6;i++)for(const mirror of [-1,1]){q.save();q.rotate(i*Math.PI/3);q.scale(1,mirror);q.beginPath();q.moveTo(0,0);for(const a of wedge)q.lineTo(...a);q.closePath();q.fill();q.restore();}q.restore();}
  function draw(){
-  base(q);text(q,'六つの枝に開く',166,45,18,C.gold);text(q,opened?'切り上がり':'折りたたんだ紙',482,45,18,C.gold);snow(166,210,cutTemplate,C.paper);
+  base(q);text(q,opened?'切り上がり':'折りたたんだ紙',482,45,18,C.gold);snow(166,210,cutTemplate,C.paper);
   q.setLineDash([3,5]);for(const fold of paperFoldLines())line(q,fold.map(([x,y])=>[166+x,210+y]),'#496b73',1);q.setLineDash([]);text(q,'見本',166,355,17);
   if(opened){snow(482,210,path,C.paper);text(q,score+' / 100',482,365,22,score>=65?C.green:C.gold);return;}
   const origin=[380,115],left=[380,115+PAPER_FOLD_RADIUS*1.6],right=[380+PAPER_FOLD_RADIUS*Math.tan(PAPER_FOLD_ANGLE)*1.6,left[1]];
@@ -174,11 +174,11 @@ export function maze(api,map=createMaze()){
 export const revisions=[
  {title:'三つ鐘のハーモニー',goal:'右の二つの鐘を止めたり動かしたりして、三つの拍をそろえよう。',rules:'右の二つの鐘の下にある停止・再生ボタンを押して拍を調整します。左の鐘は止められません。三つとも動いた状態で拍を3秒間そろえると完成です。',start:bells,category:'timing',audio:true},
  {title:'月のココアをつくろう',goal:'ココアの量・温度・濃さをそろえよう。',rules:'ポット・ミルク・温める・捨てるの印を長押しして調整します。量・温度・濃さの目盛りをすべて緑の範囲に合わせ、手を離すと自動で完成します。',start:cocoa,category:'craft'},
- {title:'一筆の雪切り絵',goal:'紙を一筆で切り、見本の雪の形を作ろう。',rules:'右の紙を緑の印から金の印までドラッグして切ります。手を離すと紙が開き、左の見本との形の近さが得点になります。',start:paper,category:'craft'},
+ {title:'一筆の雪切り絵',goal:'見本に合わせて一筆で紙を切り、六つの枝を持つ雪の結晶を作ろう。',rules:'右の紙を緑の印から金の印までドラッグして切ります。手を離すと紙が開き、左の見本との形の近さが得点になります。',start:paper,category:'craft'},
  {title:'白鳥の合成影',goal:'三つのかけらと光を調整し、見本の白鳥の影を作ろう。',rules:'三つのかけらは同じ範囲で移動でき、丸い取っ手で回転します。下のランプを左右へ動かすと影は逆へ動き、かけらがランプに近いほど影は大きくなります。金色は足りない影、赤ははみ出しです。形を合わせたら右下のカメラで撮影し、一致度を確認します。',start:shadow,category:'puzzle'},
  {title:'冬の弓リズム',goal:'音符が金の線に来たら、矢印の向きに弓を引こう。',rules:'金の線に音符が重なるタイミングで、盤面を矢印と同じ向きにスワイプします。全14音で、正しいタイミングと向きほど高得点になります。空振りは減点されます。',start:violin,category:'timing',audio:true},
  {title:'連動歯車の光路',goal:'連動する歯車を回し、三つの窓に光を通そう。',rules:'歯車の取っ手をドラッグして回転させます。右隣の歯車も逆向きに半分回り、右端と左端も連動します。三つの窓が水平になったら手を離して維持します。',start:shutters,category:'puzzle'},
- {title:'銀球と三つの鐘',goal:'球を打ち返して鐘・レーン・的で得点を重ねよう。',rules:'右下の発射印を押して離すか、スペース長押しで球を発射。盤面の左右か矢印キーでフリッパーを動かします。レーン・側面の的は1個300点、各組をそろえると3000点。鐘の連続ヒットは最大5倍。3球・90秒、18000点でプレゼントです。',start:pinball,audio:true,category:'action'},
+ {title:'銀球と三つの鐘',goal:'右下から球を発射し、左右のフリッパーで鐘・レーン・的を狙おう。',rules:'右下の発射印を押して離すか、スペース長押しで球を発射。盤面の左右か矢印キーでフリッパーを動かします。レーン・側面の的は1個300点、各組をそろえると3000点。鐘の連続ヒットは最大5倍。3球・90秒、18000点でプレゼントです。',start:pinball,audio:true,category:'action'},
  {title:'小鳥の冬便り',goal:'小鳥の高さを調整し、木のすき間を抜けて郵便小屋へ導こう。',rules:'盤面を上下にドラッグして小鳥の高さを変えます。七つの木のすき間を通り、最後に郵便小屋へ着地します。3回ぶつかると終了します。',start:bird,category:'action'},
  {title:'贈り物の天秤',goal:'四つの贈り物を天秤に載せ、水平にしよう。',rules:'贈り物は一つずつ左右に動きます。右下の下向き矢印か盤面タップ・スペースで落下位置を決めます。上の棚で残っている品を確認できます。点の数は重さです。四つの重みが釣り合う位置を考えましょう。重なったときは同じ贈り物を再挑戦できます。',start:balance,category:'puzzle'},
  {title:'回る地図の小さな旅人',goal:'地図を回して、旅人を星まで導こう。',rules:'下の回転ボタンで地図を90度ずつ回します。旅人は画面の右へ向かって自動で歩きます。分かれ道で進む方向を調整し、黒い穴を避けて星へ導きます。地図は毎回変わります。',start:maze,category:'puzzle'}

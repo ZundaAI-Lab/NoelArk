@@ -23,7 +23,7 @@ export function gears(a){
   gear(q,GEAR_OUTPUT.x,GEAR_OUTPUT.y,GEAR_OUTPUT.r,state.complete?time:0,state.complete?C.mint:'#78929c');
   line(q,448,159,552,159,state.complete?C.mint:'#47646d',5);q.fillStyle=state.complete?C.mint:'#58717c';q.fillRect(524,108,57,39);q.fillRect(530,153,45,47);circle(q,540,124,5,C.bg);circle(q,565,124,5,C.bg);circle(q,539,210,10,C.gold);circle(q,567,210,10,C.gold);
   pieces.forEach((p,i)=>{gear(q,p.x,p.y,p.r,state.live.includes(p)?time*(p.slot%2?1:-1)*20/p.r:0,state.jammed&&p.slot>=0?C.red:state.live.includes(p)?C.mint:i===held?C.paper:C.gold);text(q,String(p.r),p.x,p.y+1,13,C.paper);});
-  text(q,state.jammed?'歯車が重なっています':state.complete?'動力が届きました':'軸は七つ。使う五つを選びます',330,18,14,state.jammed?C.red:C.paper);
+  if(state.jammed||state.complete)text(q,state.jammed?'歯車が重なっています':'動力が届きました',330,18,14,state.jammed?C.red:C.paper);
   text(q,`${state.live.length} / 5`,567,253,24,state.complete?C.mint:C.gold);
   if(stable>1.1)a.finish(100,'大きさと軸の組み合わせで動力がつながりました。');
  });

@@ -4,7 +4,7 @@ export const pairs=[
  ["つばをくるりと返し、三つの舞台に帽子を届けました。","You turned the brims through three stages and delivered every hat."],
  ["石組みをドラッグしてマスに配置し、左下の回転の印で向きを変えます。岩や他の石と重ならないように四組を置き、縦横につながる道を作ります。水面が残っていても構いません。二つの花を巡って旗まで歩ける道ができると、自動で渡り始めます。","Drag the stone pieces onto the grid and turn them with the rotation icon at the lower left. Use all four without overlapping rocks or one another. Stones connect along their edges, not just at corners. Water may remain uncovered. The traveler crosses automatically when a walkable path visits both flowers and reaches the flag."],
  ["各層で右の取っ手を上下に動かすと蝋が流れ始めます。取っ手を上下に動かして水路を傾け、蝋を下の出口へ導きます。三滴届ければ完成し、六滴こぼすと終了します。","Move the right handle up or down to start each layer. Tilt the channel to guide the wax through its open outlet. Deliver three drops to finish; spilling six ends the game."],
- ["七つの軸から五つを選び、歯車で配送機へ動力をつなごう。","Choose five of the seven axles and connect the gears to power the delivery machine."],
+ ["七つの軸から五つを選んで歯車を置き、配送機へ動力をつなごう。","Place five gears on seven shafts to power the delivery machine."],
  ["大きさの違う五つの歯車を軸へドラッグします。歯の端が接する組み合わせで動力が伝わり、重なると止まります。二つの不要な軸を見極め、五つすべてと右の配送機を回しましょう。","Drag the five different-sized gears onto the axles. Power flows where gear edges meet; overlapping gears jam. Identify the two unused axles and make all five gears and the delivery machine on the right turn."],
  ["動力","Power"],["歯車が重なっています","The gears overlap"],["動力が届きました","Power connected"],["軸は七つ。使う五つを選びます","Choose five of the seven axles"],
  ["大きさと軸の組み合わせで動力がつながりました。","Your gear sizes and axle choices connected the power."],

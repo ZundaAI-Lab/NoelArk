@@ -43,7 +43,7 @@ pairs.push(["紙の葉を傾け、三つの鉢にしずくを二滴ずつ届け�
 ["幅二列・三列の金型を選び、上の金型を横に動かして位置を決め、下へ引いてプレスします。押した列が一段ずつ下がります。見本と同じ深さにそろえ、三枚の金属板を完成させます。", "Choose a two- or three-column die. Move it horizontally into position and pull downward to press. Each press lowers the covered columns by one step. Match the sample depths on all three metal plates."],
 ["鉢を動かして庭師の重さを釣り合わせ、26秒間花壇を支えよう。", "Move the pots to balance the gardener and support the garden for 26 seconds."],
 ["花の鉢を左右にドラッグし、移動する庭師と釣り合うように重さを配分します。26秒間の航行で水平に保てた時間が得点になります。大きな傾きが続くと終了します。", "Drag the flowerpots left or right to counterbalance the moving gardener. Your score reflects how long the garden stays level during the 26-second trip. Sustained excessive tilt ends the game."],
-["飛行船の高度を調整し、五つの門をくぐろう。", "Control the airship’s altitude to pass through five gates."],
+["炎を長押しで上昇、弁を長押しで下降。飛行船で五つの門をくぐろう。","Hold the flame to rise or the valve to descend. Fly through five gates."],
 ["炎を長押しすると上昇し、右の弁を長押しすると下降します。最初の長押しで出発し、慣性を考えて門の手前から高度を調整します。3回衝突すると終了します。", "Hold the flame to rise and the right vent to descend. The first press starts the flight; adjust altitude before reaching each gate to account for inertia. Three collisions end the game."],
 ["火・給水・蒸気を調整し、五軒の家に灯りをともそう。", "Control fire, water and steam to light five houses."],
 ["火・給水・蒸気のボタンを押してオン・オフを切り替えます。水位と圧力を管理し、蒸気を出しながら回転の針を緑に保ちます。60秒以内に五軒を点灯させます。水切れや圧力の上がりすぎで終了します。", "Toggle the fire, water supply and steam controls. Manage water and pressure while releasing steam and keeping the speed needle in the green zone. Light five houses within 60 seconds; running low on water or excessive pressure ends the game."],

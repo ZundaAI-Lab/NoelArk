@@ -45,7 +45,7 @@ pairs.push(...[
     "最初に鈴を持つ役者を覚え、移動する体を追います。途中で二人の仮面が入れ替わるので、色や形だけでは見つかりません。手の印で回答。正解一幕25点、三幕でプレゼント。",
     "Remember the bell bearer and track their moving body. Two actors exchange masks during a move, so color and shape alone will mislead you. Tap when the hand appears. Each correct act earns 25 points; three earn a gift."
   ],
-  ["音符に合わせて太鼓を打ち、休符では打たずに演奏しよう。","Strike the drum on notes and skip the rests."],
+  ["金の線に音符が重なったら太鼓を打ち、休符（⊘）は見送ろう。","Hit the drum as notes reach the gold line. Skip the rests (⊘)."],
   [
     "音符が金の線に来たら下の太鼓をタップ。四角い⊘は休む印です。正しい音符一つ5点、空打ちと休符への打撃は2点減点。最後まで演奏し、70点でプレゼント。",
     "Tap a drum when a note reaches the gold line. Square ⊘ symbols mean rest. Each correct note earns 5 points; extra taps and struck rests cost 2. Play the whole piece. Earn a gift at 70 points."

@@ -135,7 +135,7 @@ export function maze(api,map=createMaze()){
 export const revisions=[
  {title:'三つ鐘のハーモニー',goal:'右の二つの鐘を止めたり動かしたりして、三つの拍をそろえよう。',rules:'右の二つの鐘の下にある停止・再生ボタンを押して拍を調整します。左の鐘は止められません。三つとも動いた状態で拍を3秒間そろえると完成です。',start:bells,category:'timing',audio:true},
  {title:'月のココアをつくろう',goal:'ココアの量・温度・濃さをそろえよう。',rules:'ポット・ミルク・火・氷・捨てるの印を長押しして調整します。量・温度・濃さの目盛りをすべて緑の範囲に合わせ、手を離すと自動で完成します。',start:cocoa,category:'craft'},
- {title:'一筆の雪切り絵',goal:'紙を一筆で切り、見本の雪の形を作ろう。',rules:'右の紙を緑の印から金の印までドラッグして切ります。手を離すと紙が開き、左の見本との形の近さが得点になります。',start:paper,category:'craft'},
+ {title:'一筆の雪切り絵',goal:'見本に合わせて一筆で紙を切り、六つの枝を持つ雪の結晶を作ろう。',rules:'右の紙を緑の印から金の印までドラッグして切ります。手を離すと紙が開き、左の見本との形の近さが得点になります。',start:paper,category:'craft'},
  {title:'白鳥の合成影',goal:'二つのかけらと光を調整し、見本の白鳥の影を作ろう。',rules:'かけらをドラッグして移動し、丸い取っ手で回転、ランプの取っ手で光を傾けます。金色は影が足りない部分、赤ははみ出した部分です。十分に一致すれば自動で完成し、写真ボタンでも採点できます。',start:shadow,category:'puzzle'},
  {title:'冬の弓リズム',goal:'音符が金の線に来たら、矢印の向きに弓を引こう。',rules:'金の線に音符が重なるタイミングで、盤面を矢印と同じ向きにスワイプします。全14音で、正しいタイミングと向きほど高得点になります。空振りは減点されます。',start:violin,category:'timing',audio:true},
  {title:'連動歯車の光路',goal:'連動する歯車を回し、三つの窓に光を通そう。',rules:'歯車の取っ手をドラッグして回転させます。右隣の歯車も逆向きに半分回り、右端と左端も連動します。三つの窓が水平になったら手を離して維持します。',start:shutters,category:'puzzle'},
@@ -306,7 +306,7 @@ export function festivalPinball(api){
  });
  api.listen(window,'keydown',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space'){if(!e.repeat&&!s.ball){charging=true;charge=0;}}else press(e.code==='ArrowLeft'?0:1);}});
  api.listen(window,'keyup',e=>{if(e.code==='Space'&&charging){if(launchPinball(s,charge))api.cue?.('wood',310,.13,.088);charging=false;}else if(e.code==='ArrowLeft')unpress(0);else if(e.code==='ArrowRight')unpress(1);});api.listen(window,'blur',()=>{held.clear();touch.clear();charging=false;});
- api.status('左右のフリッパーで打ち返し、上のレーンと側面の的をそろえよう。');
+
  api.loop(dt=>{
   if(charging)charge=clamp(charge+dt*.8,0,1);
   const before=s.points;stepPinball(s,dt,[held.has(0)?1:0,held.has(1)?1:0]);if(s.points>before){

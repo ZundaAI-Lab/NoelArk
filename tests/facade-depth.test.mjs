@@ -42,23 +42,70 @@ test('facade panels with different finishes do not share an exposed face',t=>{
  }
 });
 
-test('mountain slopes and snow meet along one identical ring without an underlying cone',t=>{
- const {root}=buildTerrain(sceneForTest(t));
- root.updateMatrixWorld(true);
- const peaks=root.children.filter(m=>m.geometry?.type==='CylinderGeometry'&&Math.hypot(m.position.x,m.position.z)>500);
- assert.equal(peaks.length,64);
- function edge(mesh,top){
-  const p=mesh.geometry.attributes.position;
-  const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));
-  const y=(top?Math.max:Math.min)(...points.map(v=>v.y));
-  return points.filter(v=>v.y===y).map(v=>v.toArray());
+test('alpine snow and rock share a closed, single surface at both detail levels',t=>{
+ const terrain=buildTerrain(sceneForTest(t));
+ terrain.addOuterHills([]);
+ const mesh=terrain.root.getObjectByName('alpine-valley');
+ const forest=terrain.root.getObjectByName('alpine-spruces');
+ assert.ok(mesh.material.map&&forest.isInstancedMesh&&forest.count>0);
+ assert.equal(mesh.material.map.wrapS,THREE.RepeatWrapping);
+ const {position:p,uv}=mesh.geometry.attributes;
+ const full=mesh.geometry.index;
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ let stride=1;
+ while(stride<p.count&&uv.getY(stride)===uv.getY(0))stride++;
+ assert.ok(stride>1&&stride<p.count);
+ for(let row=0;row<p.count;row+=stride){
+  const end=row+stride-1;
+  assert.deepEqual(a.fromBufferAttribute(p,row),b.fromBufferAttribute(p,end));
+  assert.ok(Math.abs(uv.getX(end)-uv.getX(row)-1)<1e-6);
  }
- const caps=peaks.filter(m=>m.geometry.parameters.radiusTop===0);
- assert.equal(caps.length,32);
- for(const cap of caps){
-  const slope=peaks.find(m=>m!==cap&&m.position.x===cap.position.x&&m.position.z===cap.position.z);
-  assert.ok(slope?.geometry.parameters.radiusTop>0);
-  assert.ok(slope.geometry.parameters.openEnded&&cap.geometry.parameters.openEnded);
-  assert.deepEqual(edge(slope,true),edge(cap,false));
+ const hills=terrain.root.getObjectByName('outer-snow-hills').geometry;
+ const sectors=stride-1,edge=hills.attributes.position.count-sectors;
+ for(const attr of ['position','normal']){
+  const inner=hills.attributes[attr],outer=mesh.geometry.attributes[attr];
+  for(let i=0;i<sectors;i++){
+   assert.deepEqual(a.fromBufferAttribute(inner,edge+i),b.fromBufferAttribute(outer,i));
+  }
+ }
+ // The near material must continue the same snow brightness as the hills.
+ const albedo=mesh.material.map.image;
+ for(let i=0;i<sectors;i++){
+  const k=4*Math.round(i*albedo.width/sectors);
+  for(let c=0;c<3;c++){
+   const color=hills.attributes.color.array[3*(edge+i)+c];
+   assert.ok(Math.abs(albedo.data[k+c]/255-color)<.003);
+  }
+ }
+ for(const high of [false,true]){
+  terrain.setQuality(high);
+  const indices=mesh.geometry.index.array;
+  // In both modes the first ring must retain every edge of the hills.
+  const shared=new Set();
+  for(let k=0;k<indices.length;k+=3)for(let j=0;j<3;j++){
+   const u=indices[k+j],v=indices[k+(j+1)%3];
+   if(u<=sectors&&v<=sectors&&u===v+1)shared.add(v);
+  }
+  assert.equal(shared.size,sectors);
+  if(high)assert.equal(mesh.geometry.index,full);
+  else assert.ok(indices.length<full.count);
+  // Each projected triangle must face up. Total projected area must
+  // cover the annulus once, with no second cap behind the snow.
+  let area=0;
+  const skyline=new Map();
+  for(let k=0;k<indices.length;k+=3){
+   const i=indices[k];
+   a.fromBufferAttribute(p,i);
+   b.fromBufferAttribute(p,indices[k+1]).sub(a);
+   c.fromBufferAttribute(p,indices[k+2]).sub(a);
+   const twice=b.cross(c).y;
+   assert.ok(twice>0&&Number.isFinite(a.y));
+   area+=twice/2;
+   skyline.set(i%stride,Math.max(skyline.get(i%stride)??0,a.y));
+  }
+  const radius=i=>Math.hypot(p.getX(i),p.getZ(i));
+  const target=Math.PI*(radius(p.count-1)**2-radius(0)**2);
+  assert.ok(Math.abs(area/target-1)<.001);
+  assert.ok(Math.max(...skyline.values())-Math.min(...skyline.values())>100);
  }
 });

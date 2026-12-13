@@ -510,7 +510,7 @@ export const pairs=[["三つ鐘のハーモニー","Three Bells in Harmony"],["�
   "象徴絵と短文を入れ替える逆因果の物語編集",
   "Edit a reverse-cause story by swapping illustrated cards with short captions"
  ],
- ["中心星の質量と発射速度を調整し、惑星を10秒間周回させよう。","Adjust the star’s mass and launch speed to keep the planet in orbit for ten seconds."],
+ ["質量と速度を調整し、惑星を上に引いて放そう。目標は10秒間の周回。","Adjust mass and speed, then pull the planet up and release it to orbit for 10 seconds."],
  ["中心星の質量と発射速度を目盛りで調整します。右の惑星を上へ引いて離すか、発射ボタンを押します。青い帯から外れた場合は調整して再発射し、10秒間帯の中を回れば完成です。","Adjust the central star's mass and launch speed with the sliders. Drag the planet upward and release, or press Launch. If it leaves the blue band, adjust and relaunch; orbit inside the band for ten seconds to finish."],
  [
   "接線方向の引き発射と重力場による軌道形成",

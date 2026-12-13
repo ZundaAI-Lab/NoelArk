@@ -2,7 +2,8 @@ import {BRIDGES,bridgeSections,bridgeHeight,bridgeElevation} from './bridge-surf
 import {THREE,mat,mesh,box,sphere,cylinder,torus,line,group,seeded,pine,garland,star} from './kit.js';
 import {createStarSky} from './star-sky.js';
 import {createSnowfall} from './snowfall.js';
-import {createOuterHills} from './outer-hills.js';
+import {createMountainRange} from './mountain-range.js';
+import {createOuterHills,HILL_SNOW} from './outer-hills.js';
 import {createWaterSurface} from './water.js';
 import {createWayfindingSign} from './wayfinding-signs.js';
 export function buildTerrain(scene){
@@ -14,8 +15,9 @@ export function buildTerrain(scene){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(hills.positions,3));
   geometry.setIndex(hills.indices);geometry.computeVertexNormals();
-  const colors=new Float32Array(hills.positions.length),low=new THREE.Color('#a5c5cf'),high=new THREE.Color('#d2e0e2'),color=new THREE.Color();
-  for(let i=0;i<colors.length;i+=3){const height=hills.positions[i+1]+.18; color.copy(low).lerp(high,Math.min(1,height/38));color.toArray(colors,i);}
+  mountains.joinHills(geometry,elevation);
+  const colors=new Float32Array(hills.positions.length),low=new THREE.Color(HILL_SNOW.base),high=new THREE.Color(HILL_SNOW.top),color=new THREE.Color();
+  for(let i=0;i<colors.length;i+=3){const height=hills.positions[i+1]+.18; color.copy(low).lerp(high,Math.min(1,height/HILL_SNOW.height));color.toArray(colors,i);}
   geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
   const snow=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));
   snow.name='outer-snow-hills';snow.userData.dynamic=true;root.add(snow);
@@ -190,20 +192,9 @@ export function buildTerrain(scene){
  for(let i=0;i<100;i++){let a=rand()*Math.PI*2,r=400+rand()*40;pine(root,Math.sin(a)*r,Math.cos(a)*r,9+rand()*20)}
  for(let [x,z,rx,rz]of [[-175,-306,33,19],[153,-365,24,16],[343,167,30,17],[-218,326,32,14],[-372,85,20,27],[167,355,22,17]]){for(let j=0;j<4;j++)pine(root,x+(j-1.5)*7,z+Math.sin(j)*7,8+j*2);}
  for(let [x,z]of [[-27,72],[29,79],[-63,-56],[56,-65],[95,53],[-88,83]]){sphere(root,1.4,'#e0e5db',x,1.1,z);sphere(root,.95,'#e9eadf',x,2.9,z);cylinder(root,.8,.8,.2,'#224c4b',x,3.75,z,12);cylinder(root,.5,.5,.8,'#224c4b',x,4.1,z,12);sphere(root,.1,'#152e37',x-.3,3.1,z+.86);sphere(root,.1,'#152e37',x+.3,3.1,z+.86);box(root,.9,.23,1.65,'#ba5c67',x,2.5,z)}
- // Jagged distant mountains give the city an inhabited valley silhouette.
- for(let i=0;i<32;i++){
-  const a=i/32*Math.PI*2,r=610+rand()*130,h=65+rand()*145,base=55+rand()*60,turn=rand()*5;
-  const x=Math.sin(a)*r,z=Math.cos(a)*r,capHeight=h*.35,slopeHeight=h-capHeight,snowLine=base*.35;
-  // Both open sections meet at the same pentagon. No mountain face lies under the snow.
-  const slope=new THREE.CylinderGeometry(snowLine,base,slopeHeight,5,1,true);
-  const cap=new THREE.CylinderGeometry(0,snowLine,capHeight,5,1,true);
-  slope.translate(0,-Math.fround(slopeHeight/2),0);
-  cap.translate(0,Math.fround(capHeight/2),0);
-  mesh(root,slope,'#214458',x,slopeHeight-12,z).rotation.y=turn;
-  mesh(root,cap,'#7199ad',x,slopeHeight-12,z).rotation.y=turn;
- }
- // Preserve the snow random stream while the sky uses its own catalog.
- for(let i=0;i<3600;i++)rand();
+ const mountains=createMountainRange(root);
+ // Preserve the snowfall sequence after replacing the old peaks and stars.
+ for(let i=0;i<32*4+3600;i++)rand();
  const sky=createStarSky(scene);
  // The aurora appears through the gift milestone system at 50 gifts.
  const snowfall=createSnowfall(scene,rand);
@@ -213,7 +204,7 @@ export function buildTerrain(scene){
  return {
   root,sceneryRoots,roads,lamps,benchLayout,waterSurfaces,fountainPosition,elevation,addOuterHills,sky,
   setSnowfall:snowfall.setEnabled,
-  setQuality(high){sky.setQuality(high);snowfall.setQuality(high);},
+  setQuality(high){mountains.setQuality(high);sky.setQuality(high);snowfall.setQuality(high);},
   update(t,dt){
    sky.update(t);snowfall.update(t,dt);
    for(let i=0;i<72;i++){

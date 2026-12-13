@@ -99,11 +99,11 @@ pairs.push(...[
 pairs.push(['巣','Hive']);
 
 // Current game instructions: full-sentence translations for goal and play rules.
-pairs.push(["ローラーで帯を入れ替え、12手以内に七色の見本を作ろう。", "Use the rollers to match the seven-color sample within 12 moves."],
+pairs.push(["ローラーを左右に引き、12手以内に七色の帯を見本に合わせよう。","Drag the rollers left or right to match the seven colors within 12 moves."],
 ["下のローラーを左右にドラッグすると、対応する三本の帯が巡回します。上の見本と七色の順番が一致するように調整します。12手以内に完成させ、一手戻すこともできます。", "Drag a lower roller left or right to cycle its three connected strips. Match the seven-color order to the sample above. Finish within 12 moves; you can undo the previous move."],
-["刃の角度と位置を調整し、三つの切り口を見本に合わせよう。", "Adjust the blade's angle and position to match three sample cross-sections."],
+["刃の角度は金の取っ手で、位置は中央で調整。三つの断面を見本に合わせよう。","Drag the gold handle to angle the blade and its center to move it. Match all three slices."],
 ["刃の金の取っ手をドラッグして角度を変え、刃の中央をドラッグして位置をずらします。果実の切り口の大きさと並びが見本に合うと次の課題へ進みます。三つの切り口を完成させます。", "Drag the gold handle to change blade angle and drag the middle of the blade to shift its position. Match the size and order of the fruit cross-sections to the sample to advance. Complete three rounds."],
-["クッキーの両面を焼き、60秒以内に六枚をトレーへ運ぼう。", "Bake both sides of six cookies and move them to the tray within 60 seconds."],
+["タップで裏返して両面を焼き、60秒以内にクッキー六枚をトレーへ運ぼう。","Tap to flip the cookies. Bake both sides and move six to the tray in 60 seconds."],
 ["最初の操作で焼き始めます。クッキーをタップすると裏返します。両面の縁が金色になったら右のトレーへドラッグします。六枚を届けるか、60秒経過・三枚の焦げで終了します。", "The first input starts baking. Tap a cookie to flip it. Drag it to the tray on the right when both sides have golden edges. The game ends after six deliveries, 60 seconds or three burned cookies."],
 ["絞り袋で三つの菓子を見本の大きさにそろえよう。", "Pipe three sweets to match the target size."],
 ["各絞り袋の下を長押しすると菓子が大きくなります。金の輪に大きさが合ったら離します。大きすぎた菓子はタップして作り直せます。", "Hold beneath each piping bag to grow a sweet. Release when its size matches the gold ring. Tap an oversized sweet to start it again."],
@@ -115,7 +115,7 @@ pairs.push(["ローラーで帯を入れ替え、12手以内に七色の見本�
 ["氷の外側からドラッグして少しずつ削り、金の円と緑の幅を目安に輪郭を整えます。削った氷は戻せません。十分に一致すると自動で完成し、チェックボタンでも採点できます。", "Drag inward from the outer edge of the ice to carve it toward the gold circle and green tolerance band. Removed ice cannot be restored. A close match finishes automatically, or press the check button to score your work."],
 ["蜜蜂の航路を決め、体力の範囲内で六つの花を巡ろう。", "Plan a route for the bee to visit all six flowers within its energy budget."],
 ["花・葉・巣を順に選び、蜜蜂の航路を予約します。桃色と青色の花を一つずつ訪ねて巣へ戻る往復を三回行います。岩を避け、体力3200以内の航路を作ってから出発します。", "Select flowers, leaves and the hive in order to plan the bee's route. Make three trips, visiting one pink and one blue flower before returning to the hive each time. Avoid rocks and plan a route within the 3200 energy budget before departure."],
-["水やりで土の水分を調整し、三鉢の花を咲かせよう。", "Water the soil to make all three pots bloom."],
+["じょうろを長押しして土の水分を緑の範囲に保ち、三鉢の花を咲かせよう。","Hold the watering cans to keep moisture in the green and make all three pots bloom."],
 ["各鉢のじょうろを長押しして水を与え、右上の蛇口を長押しして水を補充します。土の水分を緑の範囲に保つと花が育ちます。水切れ・与えすぎに注意し、42秒以内に三鉢を咲かせます。", "Hold each watering can to water its pot and hold the tap at the upper right to refill. Flowers grow while soil moisture stays in the green zone. Avoid dry or overwatered soil and bloom all three pots within 42 seconds."],
 ["水を使って菌糸を伸ばし、キノコ二つと木二本をつなごう。", "Use water to grow mycelium and connect two mushrooms and two trees."],
 ["白い菌糸に隣接するマスをタップして伸ばします。土は水を1、灰色の岩は2消費し、水場では3補充できます。四つの目標をすべてつなぎます。一手戻すこともできます。", "Tap a cell next to the white mycelium to extend it. Soil costs one unit of water, gray rock costs two, and water sources replenish three. Connect all four targets. You can undo the previous move."]);

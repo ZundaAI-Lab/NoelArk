@@ -21,7 +21,7 @@ export const pairs=[
  ['黒板','Blackboard'],
  ['五つの関係から、六人の席が決まりました。','The five relationships determined all six seats.'],
  ['重なりから編むDNAの鎖','Assembling DNA from overlapping fragments'],
- ["四つのDNA断片の向きと順番を合わせ、一本につなごう。","Orient and arrange four DNA fragments to form one sequence."],
+ ["断片を枠に並べ、上の列で隣り合う端の2文字を合わせよう。↻で裏返せます。","Arrange the DNA pieces so adjacent ends share two letters on the top row. Use ↻ to flip."],
  ['二重鎖を枠へドラッグ。右上の回転印で断片を裏返すと逆相補配列に変わります。隣の二文字が重なる順と向きを探そう。','Drag double-stranded fragments into the slots. The small turn control rotates a fragment into its reverse complement. Find an order and orientation whose two-base ends overlap.'],
  ['相補鎖の向きを揃え、重なりから配列をつなぎました。','You aligned the complementary strands and assembled the overlapping sequence.'],
  ['観測して帰る探査ロケット','Survey and return rocket'],
@@ -40,7 +40,7 @@ pairs.push(...[
     "十珠が繰り上がる算盤",
     "The ten-bead carry machine"
   ],
-  ["珠束を一の位と十の位に分け、二つの目標の数を作ろう。","Place bead bundles in the ones and tens columns to make both target numbers."],
+  ["珠束を一の位か十の位へドラッグし、二つの目標の数を作ろう。","Drag bead bundles into the ones or tens column to make both target numbers."],
   ["下の四つの珠束を一の位または十の位の列へドラッグします。同じ列に十珠たまると左の列の一珠に繰り上がります。四束すべてを使って目標の数を作る課題が二回あります。","Drag the four bundles into the ones or tens columns. Ten beads in one column carry over as one bead in the column to its left. Use all four bundles to reach the target number in each of two rounds."],
   [
     "10珠 → 1珠",

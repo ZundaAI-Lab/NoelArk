@@ -94,6 +94,27 @@ export function createMilestoneGondola(scene,{terrain}={}) {
   }
   const passenger=cabin(jade,'Jade observation cabin'),ambient=cabin(berry,'Mulberry city gondola');
   const cabinBottom=new THREE.Vector3(),ambientBottom=new THREE.Vector3(),eye=new THREE.Vector3(),pose={eye,position:cabinBottom,docked:true,disembarkReady:false};
+  // Keep the standing point on the cabin floor as the route turns and sways.
+  const passengerOffset=new THREE.Vector3();
+  function updateEye() {
+    eye.copy(passengerOffset).applyQuaternion(passenger.quaternion).add(cabinBottom);
+    eye.y+=2.12;
+  }
+  function movePassenger(token,dx,dz) {
+    if(!token||token!==activeToken||pose.disembarkReady||!Number.isFinite(dx+dz))return;
+    const cos=Math.cos(passenger.rotation.y),sin=Math.sin(passenger.rotation.y);
+    // Leave room for the bench on the left, the sliding doors and the end windows.
+    let x=Math.max(-.39,passengerOffset.x+cos*dx-sin*dz);
+    let z=Math.max(-1.55,Math.min(1.55,passengerOffset.z+sin*dx+cos*dz));
+    // The 2.55 x 4.30 shell has semicircular ends beyond the straight aisle.
+    const end=Math.max(-.875,Math.min(.875,z)),radius=Math.hypot(x,z-end);
+    if(radius>.86){
+      x*=.86/radius;
+      z=end+(z-end)*.86/radius;
+    }
+    passengerOffset.set(x,0,z);
+    updateEye();
+  }
   function placeCabin(c,u,lane,out,t,sway=true) {sample(u,lane,out);c.position.copy(out);c.rotation.set(0,Math.atan2(-tangent.x,-tangent.z),sway?Math.sin(t*.65+lane)*.009:0);}
 
   // Draw the actual sampled ropes above each hanger, never a straight chord
@@ -182,7 +203,7 @@ export function createMilestoneGondola(scene,{terrain}={}) {
     const travel=Math.max(0,tripTime-.8),u=activeToken?distanceAt(travel)/length:0;
     pose.docked=!activeToken||tripTime>=duration+.8;
     placeCabin(passenger,u,0,cabinBottom,clock,!pose.docked);
-    eye.copy(cabinBottom);eye.y+=2.12;
+    updateEye();
     const cycle=duration+5,ambientTime=((clock+cycle*.51)%cycle+cycle)%cycle;
     placeCabin(ambient,distanceAt(ambientTime)/length,LANE_GAP,ambientBottom,clock,true);
     const open=activeToken?Math.max(Math.max(0,1-tripTime/.8),Math.min(1,Math.max(0,(tripTime-duration-.8)/.8))):1;
@@ -201,12 +222,12 @@ export function createMilestoneGondola(scene,{terrain}={}) {
   function nearest(player) {if(!enabled||activeToken||disposed||!player)return null;const d=Math.hypot(player.x-boarding.x,player.z-boarding.z);if(d>6)return null;boarding.distance=d;return boarding;}
   function board(stationId) {if(!enabled||activeToken||disposed||(stationId&&stationId!==STATION_ID))return null;activeToken={id:++serial,stationId:STATION_ID};tripTime=0;root.visible=true;update(clock,0);return activeToken;}
   function ridePose(token) {return token&&token===activeToken?pose:null;}
-  function disembark(token) {if(!token||token!==activeToken)return null;activeToken=null;tripTime=0;placeCabin(passenger,0,0,cabinBottom,clock,false);eye.copy(cabinBottom);eye.y+=2.12;pose.docked=true;positionGangway(1);root.visible=enabled;update(clock,0);return {x:-8.6,y:ground(-8.6,196),z:196};}
+  function disembark(token) {if(!token||token!==activeToken)return null;activeToken=null;tripTime=0;passengerOffset.set(0,0,0);placeCabin(passenger,0,0,cabinBottom,clock,false);updateEye();pose.docked=true;positionGangway(1);root.visible=enabled;update(clock,0);return {x:-8.6,y:ground(-8.6,196),z:196};}
   function inspect() {let meshes=0,triangles=0;root.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});return {enabled,high,visible:root.visible,stationId:STATION_ID,station:[-16,2,196],boardingPoint:[boarding.x,ground(boarding.x,boarding.z),boarding.z],exitPoint:[-8.6,ground(-8.6,196),196],cabins:2,routeLength:length,tripDuration:duration+1.6,arrivalTime:duration+.8,riding:!!activeToken,docked:pose.docked,tripTime,gangway:{open:gangwayOpen,topY:2.3,startZ:194.02,endZ:194.8,rises:[.28375,.23]},passenger:cabinBottom.toArray(),ambient:ambientBottom.toArray(),supports:supportPositions,meshes,triangles,lights:0,collision:collision.stats};}
   function dispose() {if(disposed)return;disposed=true;activeToken=null;root.removeFromParent();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();ownGeometry.clear();ownMaterials.clear();}
   // read-only route samplers support offline geometry regression without changing
   // gifts, saved state, user camera, or the live scene's boarding state.
   const route={getPointAt(u,lane=0,target=new THREE.Vector3()){return sample(u,lane,target);},length,laneGap:LANE_GAP,points:ROUTE.map(p=>p.slice())};
-  update(0,0);placeCabin(passenger,0,0,cabinBottom,0,false);eye.copy(cabinBottom);eye.y+=2.12;placeCabin(ambient,.5,LANE_GAP,ambientBottom,0);
-  return {root,setEnabled,setQuality,update,nearest,board,ridePose,disembark,inspect,dispose,collision,collisionRoots:[structure],route};
+  update(0,0);placeCabin(passenger,0,0,cabinBottom,0,false);updateEye();placeCabin(ambient,.5,LANE_GAP,ambientBottom,0);
+  return {root,setEnabled,setQuality,update,nearest,board,ridePose,movePassenger,disembark,inspect,dispose,collision,collisionRoots:[structure],route};
 }

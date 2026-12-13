@@ -1,6 +1,9 @@
 // A cached height field shared by the snow mesh, pedestrians and vehicles.
 // The entire outer road fits inside 330 m; its verges remain level as well.
-const SIZE=468,STEP=4,COUNT=SIZE*2/STEP+1;
+export const HILL_EDGE=464,HILL_SECTORS=1024;
+export const HILL_SNOW={base:'#a5c5cf',top:'#d2e0e2',height:38};
+const START=332,STEP=4,ROWS=(HILL_EDGE-START)/STEP;
+const ANGLE=2*Math.PI/HILL_SECTORS,SIN=Math.sin(ANGLE),COS=Math.cos(ANGLE);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 function noise(x,z){
@@ -19,30 +22,54 @@ function relief(x,z){
  const shoulder=noise(u/58-2.5,v/58+7.3);
  return Math.max(0,2+30*upland+5*ridge*upland+2*shoulder*upland);
 }
+
+// The same ridges continue across the walking limit and under the first
+// mountain slopes. Wind-built drifts break up the edge of the open snow.
+export function foothillHeight(x,z,r){
+ const rise=342+15*noise(x/160+9,z/160-5);
+ const drift=5+5*noise(x/42,z/42)+2*noise(x/18,z/18);
+ return relief(x,z)*smooth(Math.max(338,rise),rise+57,r)+Math.max(0,drift)*smooth(420,485,r);
+}
+
 export function createOuterHills(buildings=[]){
  const clearings=buildings.filter(b=>Math.hypot(b.x,b.z)>270).map(b=>({x:b.x,z:b.z,r:Math.hypot(b.width/2,b.depth/2)+18}));
- const heights=new Float32Array(COUNT*COUNT),positions=new Float32Array(COUNT*COUNT*3),indices=[];
- for(let iz=0;iz<COUNT;iz++)for(let ix=0;ix<COUNT;ix++){
-  const x=ix*STEP-SIZE,z=iz*STEP-SIZE,r=Math.hypot(x,z),i=iz*COUNT+ix;
-  let h=0;
-  if(r>338&&r<459){
-   // Vary where foothills begin, without pushing any terrain onto the road.
-   const foothill=342+15*noise(x/160+9,z/160-5);
-   h=relief(x,z)*smooth(Math.max(338,foothill),foothill+57,r)*(1-smooth(431,459,r));
-   for(const b of clearings)h*=smooth(b.r,b.r+48,Math.hypot(x-b.x,z-b.z));
+ const count=HILL_SECTORS*(ROWS+1);
+ const heights=new Float32Array(count),positions=new Float32Array(count*3),indices=[];
+ // Share the mountain range's bearings so the two meshes meet vertex for vertex.
+ for(let i=0;i<HILL_SECTORS;i++){
+  const s=Math.sin(i*ANGLE),c=Math.cos(i*ANGLE);
+  for(let j=0;j<=ROWS;j++){
+   const k=j*HILL_SECTORS+i,r=START+j*STEP,x=r*s,z=r*c;
+   let h=foothillHeight(x,z,r);
+   for(const b of clearings){
+    const open=smooth(b.r,b.r+48,Math.hypot(x-b.x,z-b.z));
+    h*=mix(open,1,smooth(444,HILL_EDGE,r));
+   }
+   heights[k]=h;positions.set([x,h-.18,z],k*3);
+   if(j===ROWS)continue;
+   const next=j*HILL_SECTORS+(i+1)%HILL_SECTORS;
+   indices.push(k,k+HILL_SECTORS,next,next,k+HILL_SECTORS,next+HILL_SECTORS);
   }
-  heights[i]=h;positions.set([x,h-.18,z],i*3);
- }
- for(let z=0;z<COUNT-1;z++)for(let x=0;x<COUNT-1;x++){
-  const a=z*COUNT+x,b=a+1,c=a+COUNT,d=c+1;
-  if(heights[a]+heights[b]+heights[c]+heights[d]>0)indices.push(a,c,b,b,c,d);
  }
  function elevation(x,z){
-  if(!Number.isFinite(x+z)||Math.abs(x)>=SIZE||Math.abs(z)>=SIZE)return 0;
-  const gx=(x+SIZE)/STEP,gz=(z+SIZE)/STEP,ix=Math.floor(gx),iz=Math.floor(gz),u=gx-ix,v=gz-iz,i=iz*COUNT+ix;
-  // Use the same diagonal and barycentric interpolation as the rendered mesh.
-  return u+v<=1?heights[i]*(1-u-v)+heights[i+1]*u+heights[i+COUNT]*v:
-   heights[i+1]*(1-v)+heights[i+COUNT]*(1-u)+heights[i+COUNT+1]*(u+v-1);
+  const distanceSq=x*x+z*z;
+  if(!(distanceSq>START*START&&distanceSq<=(HILL_EDGE+.0001)**2))return 0;
+  const i=(Math.floor(Math.atan2(x,z)/ANGLE)+HILL_SECTORS)%HILL_SECTORS;
+  // Resolve the point along the two bounding rays. Their coefficients
+  // sum to the interpolated ring radius, even between radial grid lines.
+  const s=Math.sin(i*ANGLE),c=Math.cos(i*ANGLE);
+  const right=(c*x-s*z)/SIN,r=s*x+c*z+(1-COS)*right;
+  if(r<START||r>HILL_EDGE+.0001)return 0;
+  const j=Math.min(ROWS-1,Math.floor((r-START)/STEP)),inner=START+j*STEP;
+  const a=j*HILL_SECTORS+i,b=j*HILL_SECTORS+(i+1)%HILL_SECTORS;
+  // Use the actual Float32 vertices for the final barycentric weights.
+  const origin=right/inner+(r-inner)/STEP<=1?a:b+HILL_SECTORS;
+  const o=origin*3,p=b*3,q=(a+HILL_SECTORS)*3;
+  const px=positions[p]-positions[o],pz=positions[p+2]-positions[o+2];
+  const qx=positions[q]-positions[o],qz=positions[q+2]-positions[o+2];
+  const dx=x-positions[o],dz=z-positions[o+2],det=px*qz-pz*qx;
+  const u=(dx*qz-dz*qx)/det,v=(dz*px-dx*pz)/det;
+  return heights[origin]*(1-u-v)+heights[b]*u+heights[a+HILL_SECTORS]*v;
  }
  return {positions,indices,elevation};
 }

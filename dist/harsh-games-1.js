@@ -125,7 +125,7 @@ export function teaBlend(a){
 export const revisions={
  'parcel-11':{start:wax,title:'傾けてつくる三層キャンドル',goal:'水路を傾けて蝋を三滴届け、三層のろうそくを作ろう。',rules:'各層で右の取っ手を上下に動かすと蝋が流れ始めます。取っ手を上下に動かして水路を傾け、蝋を下の出口へ導きます。三滴届ければ完成し、六滴こぼすと終了します。',reward:{minScore:60,maxScore:100,clear:false},category:'action'},
  'parcel-12':{start:sewing,goal:'すべての針穴を一度ずつ通り、二枚の襟を縫おう。',rules:'針の位置から点線に沿ってドラッグし、各穴を一度ずつ通ります。すべての穴を通って旗の穴に着くと次の襟へ進みます。途中で手を離して再開したり、一針ずつ戻したりできます。',reward:{minScore:100,maxScore:100,clear:true},category:'puzzle'},
- 'parcel-13':{start:gears,goal:'七つの軸から五つを選び、歯車で配送機へ動力をつなごう。',rules:'大きさの違う五つの歯車を軸へドラッグします。歯の端が接する組み合わせで動力が伝わり、重なると止まります。二つの不要な軸を見極め、五つすべてと右の配送機を回しましょう。',category:'puzzle'},
+ 'parcel-13':{start:gears,goal:'七つの軸から五つを選んで歯車を置き、配送機へ動力をつなごう。',rules:'大きさの違う五つの歯車を軸へドラッグします。歯の端が接する組み合わせで動力が伝わり、重なると止まります。二つの不要な軸を見極め、五つすべてと右の配送機を回しましょう。',category:'puzzle'},
  'parcel-14':{start:featherHat,goal:'飛ぶ帽子を左右ドラッグで回し、すき間を抜けて人形にかぶせよう。',rules:'盤面を押すと帽子が飛び始めます。左右へドラッグすると帽子だけが回り、手を離すとその向きを保ちます。飛んでいる途中も何度でも回せます。細いすき間ではつばを立て、低いすき間では水平に。最後は羽根が上になる向きに戻し、人形へかぶせましょう。ぶつかっても同じ場面からすぐにやり直せます。三つの舞台で完成です。',category:'action',reward:{minScore:100,maxScore:100,clear:true}},
  'parcel-15':{start:photography,title:'雪鳥の三枚写真',goal:'動く雪鳥をフレームの中心に捉え、三枚撮影しよう。',rules:'盤面をドラッグして撮影フレームを動かし、カメラボタンで撮影します。三枚撮ると終了し、雪鳥がフレームの中心に近いほど高得点になります。',reward:{minScore:55,maxScore:100,clear:false},category:'action'},
  'parcel-16':{start:balance,goal:'六つの荷物を左右の籠に分け、二回の課題で釣り合わせよう。',rules:'六つの荷物を左右の籠へドラッグし、各籠に三つずつ入れます。荷物の立方体の数が重さを表します。両方の籠の重さをそろえる課題が二回あります。',category:'puzzle'},

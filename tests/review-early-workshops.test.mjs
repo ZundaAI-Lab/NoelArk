@@ -18,7 +18,9 @@ test('cocoa can reach the target without a cooling control and that position is 
 test('the unchanged one-stroke cutting mechanic evaluates a six-arm snow crystal',()=>{
  assert.equal(cutQuality(cutTemplate),100);assert.ok(cutQuality([[0,115],[100,80],[8,0]])<65);
  const wedge=snowCrystalPath(cutTemplate);assert.ok(wedge.every(p=>p[1]<=27));assert.deepEqual(wedge.at(-1),[PAPER_FOLD_END[1],PAPER_FOLD_END[0]]);assert.ok(wedge.some(p=>Math.hypot(...p)>110));
- const h=harness(paper);h.step(.1);assert.ok(h.calls.some(c=>c[0]==='fillText'&&c[1]==='六つの枝に開く'));
+ const h=harness(paper);h.step(.1);const labels=h.calls.filter(c=>c[0]==='fillText').map(c=>c[1]);
+ assert.ok(labels.includes('見本')&&labels.includes('折りたたんだ紙'));
+ assert.ok(!labels.includes('六つの枝に開く'));
 });
 test('three shadow pieces each contribute uniquely and new starts vary without changing the solvable target',()=>{
  assert.equal(SHADOW_SHAPES.length,3);const c=shadowContributions();assert.ok(c.uniqueA>100&&c.uniqueB>100&&c.uniqueC>100);

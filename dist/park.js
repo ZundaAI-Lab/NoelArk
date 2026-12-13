@@ -1,5 +1,9 @@
 import {THREE,combineGeometry,mat,mesh,box,sphere,cylinder,cone,torus,line,group,seeded,label,star,garland} from './kit.js';
 
+// Radians per second for the two rotating rides, laps per second for the train.
+const wheelRate=.095,carouselRate=.17,coasterRate=.035;
+const trainPhase=t=>(t*coasterRate)%1;
+
 // Batch rigid pieces in local coordinates while preserving each moving joint.
 function batchRigid(root,skip=[]){
   root.updateWorldMatrix(true,true);
@@ -106,7 +110,7 @@ export function buildPark(scene){
   colliders.push({x:wx,z:wz,r:6});
 
   // A hand-crafted music-box carousel with eight rocking reindeer.
-  const cx=21,cz=4;
+  const cx=21,cz=4,deerRadius=5.7;
   cylinder(root,8.6,9.2,.7,'#6b3d51',cx,.7,cz,48);
   cylinder(root,8.6,8.6,.3,gold,cx,1.2,cz,48,.2);
   cylinder(root,1,1.4,9,'#b49a69',cx,5,cz,12);
@@ -115,7 +119,7 @@ export function buildPark(scene){
   sphere(root,.9,'#eac580',cx,11.5,cz,.6);star(root,1.5,'#ffdfa0',cx,13.1,cz,1);
   const carousel=group(root,cx,1.3,cz);carousel.userData.dynamic=true;const animals=[];
   for(let i=0;i<8;i++){
-    let a=i*Math.PI/4,x=Math.sin(a)*5.7,z=Math.cos(a)*5.7;
+    let a=i*Math.PI/4,x=Math.sin(a)*deerRadius,z=Math.cos(a)*deerRadius;
     cylinder(carousel,.10,.10,6.4,'#e1c78a',x,3.3,z,6,.15);
     // The deer's nose points along local +X, tangent to the rotating platform.
     let deer=group(carousel,x,2.2,z,a);animals.push(deer);
@@ -162,9 +166,39 @@ export function buildPark(scene){
   return {
     root,
     crown:{root:top,star:crownStar,halo},
-    rides:[{id:'wheel',name:'オーロラ観覧車',x:-21,z:2},{id:'carousel',name:'月鹿の回転木馬',x:21,z:16},{id:'coaster',name:'コメット・エクスプレス',x:0,z:-29}],
+    rides:[
+      {id:'wheel',name:'オーロラ観覧車',x:-21,z:2,lapSeconds:2*Math.PI/wheelRate},
+      {id:'carousel',name:'月鹿の回転木馬',x:21,z:16,lapSeconds:2*Math.PI/carouselRate},
+      {id:'coaster',name:'コメット・エクスプレス',x:0,z:-29,lapSeconds:1/coasterRate}
+    ],
+    rideCamera(ride,t,eye,look,yaw,pitch){
+      if(ride.id==='wheel'){
+        const a=wheel.rotation.z;
+        eye.set(wx-Math.sin(a)*wr,wy+Math.cos(a)*wr-1.8,wz+1.5);
+        look.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(25).add(eye);
+        return;
+      }
+      if(ride.id==='carousel'){
+        const a=carousel.rotation.y;
+        eye.set(cx+Math.sin(a)*deerRadius,carousel.position.y+animals[0].position.y+1.4,cz+Math.cos(a)*deerRadius);
+        look.set(cx+Math.sin(a+.4)*18,6,cz+Math.cos(a+.4)*18);
+      }else{
+        const phase=trainPhase(t);
+        track.getPointAt(phase,eye);
+        track.getPointAt((phase+.022)%1,look);
+        eye.y+=2;look.y+=2;
+      }
+      // Turn relative to the moving seat. Retain the track's slope and the
+      // carousel's rocking motion even while the passenger looks sideways.
+      look.sub(eye);
+      const azimuth=Math.atan2(look.x,-look.z)+ride.view.yaw;
+      const incline=Math.atan2(look.y,Math.hypot(look.x,look.z));
+      const elevation=THREE.MathUtils.clamp(incline+ride.view.pitch,-1.45,1.45);
+      const horizontal=Math.cos(elevation);
+      look.set(Math.sin(azimuth)*horizontal,Math.sin(elevation),-Math.cos(azimuth)*horizontal).multiplyScalar(25).add(eye);
+    },
     colliders,
-    update(t,dt){wheel.rotation.z=t*.095;for(let g of gondolas)g.rotation.z=-wheel.rotation.z;carousel.rotation.y=t*.17;animals.forEach((a,i)=>a.position.y=2.2+Math.sin(t*1.7+i*.9)*.42);cars.forEach((car,i)=>{let tt=(t*.035-i*.021+100)%1,p=track.getPointAt(tt),tan=track.getTangentAt(tt);
+    update(t,dt){wheel.rotation.z=t*wheelRate;for(let g of gondolas)g.rotation.z=-wheel.rotation.z;carousel.rotation.y=t*carouselRate;animals.forEach((a,i)=>a.position.y=2.2+Math.sin(t*1.7+i*.9)*.42);cars.forEach((car,i)=>{let tt=(trainPhase(t)-i*.021+1)%1,p=track.getPointAt(tt),tan=track.getTangentAt(tt);
       // Local +Z follows the rail; yaw before pitch keeps slopes correct in curves.
       car.rotation.set(-Math.atan2(tan.y,Math.hypot(tan.x,tan.z)),Math.atan2(tan.x,tan.z),0,'YXZ');
       carUp.set(0,1,0).applyQuaternion(car.quaternion);

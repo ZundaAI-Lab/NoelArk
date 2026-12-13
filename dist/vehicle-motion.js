@@ -1,5 +1,4 @@
 // Deterministic vehicle motion; world units are metres and time is seconds.
-import {prepareHopperWater,finishHopperWater} from './hopper-water.js';
 // Collider height is its absolute upper altitude, minY its absolute lower altitude.
 // Each vehicle is a horizontal circle with a vertical interval [y, y + eyeHeight].
 const EPS=.001,SKIN=.012,MAX_ALTITUDE=210;
@@ -130,7 +129,7 @@ function solveStep(s,c,h,env,obstacles){
  s.y=clamp(y,c.mode==='fly'?2:0,MAX_ALTITUDE);
  const groundMode=c.mode==='ground'||c.mode==='hop';
  const bridgeHalf=Math.max(.35,5.6-c.radius*.7);
- const bridge=groundMode&&typeof env.canalZ==='function'?[0,-85,120].find(b=>Math.abs(oldX-b)<=bridgeHalf&&Math.abs(oldZ-env.canalZ(oldX))<8.1+c.radius):undefined;
+ const bridge=c.mode==='ground'&&typeof env.canalZ==='function'?[0,-85,120].find(b=>Math.abs(oldX-b)<=bridgeHalf&&Math.abs(oldZ-env.canalZ(oldX))<8.1+c.radius):undefined;
  // The skin is a resting clearance, never a per-frame outward shove.
  function hitAt(px,pz,padding=SKIN){
   let hit=world?.contact(px,s.y,pz,c.radius+padding,c.bodyHeight)||null;
@@ -217,11 +216,8 @@ export function stepVehicle(state,type={},input={},dt=0,environment={}){
   // Bounds on both current speed and the largest acceleration in this substep.
   const speedBound=Math.hypot(horizontal+c.acceleration/30,vertical+c.climbSpeed/20)+1;
   const h=Math.min(remaining,1/60,Math.min(.65,c.radius*.9)/speedBound);
-  const oldPhase=s.phase;
   integrateControls(s,c,input,h,env);
-  if(c.mode==='hop')prepareHopperWater(s,c,h,env,obstacles,oldPhase>s.phase);
   solveStep(s,c,h,env,obstacles);
-  if(c.mode==='hop')finishHopperWater(s,c,env);
   remaining-=h;
  }
  delete s._targetY;

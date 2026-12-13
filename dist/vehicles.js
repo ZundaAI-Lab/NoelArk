@@ -86,7 +86,6 @@ export function buildVehicles(scene,{colliders,canalZ,elevation=()=>0,radius=440
       if(!active)return null;
       const v=active,p=landingSpot(v);
       if(!p)return null;
-      delete v.state._riverCrossing;
       Object.assign(v.state,p.state);
       active=null;
       return {position:p.exit,yaw:v.state.yaw};

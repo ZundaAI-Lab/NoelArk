@@ -61,3 +61,58 @@ test('manual exit and boarding again cannot inherit a completed trip or old ride
   h.stepTo(1,true);assert.equal(h.calls.exits,2);assert.equal(h.context.ride.token,third);
  }finally{h.part.dispose();}
 });
+
+function cabinOffset(h){
+ const cabin=h.part.root.getObjectByName('Jade observation cabin');
+ const offset=h.part.ridePose(h.token).eye.clone().sub(cabin.position);
+ offset.y-=2.12;
+ return offset.applyQuaternion(cabin.quaternion.clone().invert());
+}
+
+test('passenger steps stay inside the curved cabin and clear of the bench, including during boarding',()=>{
+ const h=harness();try{
+  const cabin=h.part.root.getObjectByName('Jade observation cabin');
+  const move=(x,z)=>{
+   const delta=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),cabin.rotation.y);
+   h.part.movePassenger(h.token,delta.x,delta.z);
+   return cabinOffset(h);
+  };
+  assert.ok(Math.abs(move(-2,0).x+.39)<1e-8);
+  assert.ok(Math.abs(move(2,0).x-.86)<1e-8);
+  for(const sign of [1,-1]){
+   const corner=move(0,sign*4);
+   assert.ok(corner.x>0&&corner.x<.86);
+   assert.ok(Math.hypot(corner.x,Math.abs(corner.z)-.875)<=.86+1e-8);
+   move(-corner.x,0);
+   assert.ok(Math.abs(move(0,sign*4).z-sign*1.55)<1e-8);
+  }
+  assert.equal(h.part.inspect().riding,true);
+ }finally{h.part.dispose();}
+});
+
+test('movement follows the view, stays fixed relative to the turning cabin, and resets on exit',()=>{
+ const h=harness();try{
+  const c=h.context,first=h.token;
+  c.milestones.gondola=h.part;c.anyDialog=()=>false;c.doorTransition=null;
+  vm.runInContext(main.slice(main.indexOf('function updateMovement('),main.indexOf('function updateCamera(')),c);
+  h.stepTo(10,true);
+  const start=c.camera.position.clone();
+  c.keys.add('ArrowRight');
+  c.updateMovement(.1);c.updateCamera(.1);
+  const delta=c.camera.position.clone().sub(start);
+  assert.ok(Math.abs(delta.length()-.125)<1e-5,'diagonal speed is normalized');
+  assert.ok(Math.abs(Math.atan2(delta.x,-delta.z)-c.yaw-Math.PI/4)<.0001);
+  const offset=cabinOffset(h);
+  c.keys.clear();h.stepTo(55,true);
+  assert.ok(cabinOffset(h).distanceTo(offset)<1e-8);
+  assert.deepEqual(c.player,{x:10,z:10});
+  c.endRide();h.reboard();
+  h.part.movePassenger(first,1,1);
+  assert.ok(cabinOffset(h).length()<1e-8);
+  h.part.movePassenger(h.token,.25,.1);
+  h.stepTo(h.part.inspect().tripDuration+.1,true);
+  assert.equal(h.calls.exits,2);assert.equal(c.ride,null);
+  assert.equal(c.player.x,-8.6);assert.equal(c.player.z,196);
+  h.reboard();assert.ok(cabinOffset(h).length()<1e-8);
+ }finally{h.part.dispose();}
+});

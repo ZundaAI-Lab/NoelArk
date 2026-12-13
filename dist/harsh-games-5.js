@@ -27,7 +27,7 @@ export function iceHotel(api){
  b.rect(437,280,37,43,'#24424e');if(heat>.05){b.q.fillStyle='#edab6a';b.q.beginPath();b.q.moveTo(440,317);b.q.lineTo(451,317-heat*33);b.q.lineTo(456,306);b.q.lineTo(465,317-heat*25);b.q.lineTo(471,317);b.q.fill();}
  for(let i=0;i<2;i++){const x=i?552:108,value=i?heat:cool;b.text(i?'暖房':'壁の冷却',x,89,i?'#f2b06c':P.ice,19);b.text(Math.round(value*100)+'%',x,120,P.ice,20);b.line([[x,140],[x,300]],P.dim,12);b.line([[x,300],[x,knob(i).y]],i?'#e9a568':P.water,10);b.dot(x,knob(i).y,20,P.gold);b.text('↕',x,knob(i).y+7,P.ink,21);}
  b.line([[130,218],[165,218],[165,110],[180,110]],P.water,4);b.line([[530,260],[465,260],[430,210]],'#e9a568',4);for(let j=0;j<3;j++){if(cool>.02)b.dot(137+((time*30+j*14)%34),218,3,P.ice);if(heat>.02)b.dot(520-((time*42+j*21)%80),260,3,'#f8ca8e');}
- b.text('快適',256,29,P.green,17);b.text(Math.min(14,hold).toFixed(1)+' / 14 s',384,29,P.green,18);b.rect(240,42,210,7,P.dim);b.rect(240,42,210*clamp(hold/14,0,1),7,P.green);b.text('燃料',523,356,P.gold,16);b.rect(477,367,105,8,P.dim);b.rect(477,367,105*energy/34,8,P.gold);if(time%18>7&&time%18<12){b.text('冷たい風',350,353,P.water,17);b.line([[470,176],[378,176]],P.water,3);b.line([[388,168],[378,176],[388,184]],P.water,3);}if(!started)b.text('金のつまみを動かす',330,380,P.gold,17);
+ b.text('快適',256,29,P.green,17);b.text(Math.min(14,hold).toFixed(1)+' / 14 s',384,29,P.green,18);b.rect(240,42,210,7,P.dim);b.rect(240,42,210*clamp(hold/14,0,1),7,P.green);b.text('燃料',523,356,P.gold,16);b.rect(477,367,105,8,P.dim);b.rect(477,367,105*energy/34,8,P.gold);if(time%18>7&&time%18<12){b.text('冷たい風',350,353,P.water,17);b.line([[470,176],[378,176]],P.water,3);b.line([[388,168],[378,176],[388,184]],P.water,3);}
  if(ending){done=true;api.finish(Math.min(100,Math.round(best/14*100)),hold>=14?'旅人を暖めながら、氷の壁も守りました。':'快適に保てた時間を記録しました。');}
  });
 }
@@ -97,7 +97,7 @@ export function sailRegatta(api){
  furl.textContent=reef?'帆を広げる':'帆を縮める';furl.setAttribute('aria-label',furl.textContent);furl.setAttribute('title',furl.textContent);
  b.text(state.speed.toFixed(1)+' m/s',245,368,P.green,20);
  if(unsafe){b.text('突風 — 帆を縮めよう',245,89,P.red,20);b.rect(150,100,190,5,P.dim);b.rect(150,100,190*clamp(state.capsize/1.8,0,1),5,P.red);}
- else if(!started)b.text('金の取っ手を回して出発',245,91,P.gold,17);
+
  if(endReason){if(endReason==='arrival')b.text('✓',610,70,P.green,24);else{b.text(endReason==='capsize'?'転覆':'時間切れ',330,105,P.red,25);if(endReason==='timeout'){b.text('残り',90,355,P.ice,15);b.text(Math.ceil(900-state.distance)+' m',90,379,P.gold,21);}}if(endReason!=='capsize'||rollTime>=.9){done=true;furl.disabled=true;api.finish(Math.min(100,Math.round(state.distance/900*100)),'');}}
  });
 }
@@ -109,13 +109,13 @@ export const harshRevisions5={
  'outer-1-4':{title:'氷の宿の暖かい夜',goal:'旅人を暖め、氷壁を守って夜を過ごす。',rules:'暖炉と冷却管の金のつまみを上下へ。旅人が緑の顔で壁が凍った時間を14秒保とう。燃料と突風にも注意。',category:'action',start:iceHotel},
  'outer-1-5':{title:'自分だけの六枝雪片',goal:'長い主枝と、離れた場所から二本の横枝を描く。',rules:'中心から外へ、主枝をまっすぐ一筆で描きます。主枝の異なる位置から横枝を左右に一本ずつ描きます。三本目を描き終えると、長さ・形・配置などが採点されます。',category:'craft',start:snowArtist},
  'outer-1-6':{title:'切り時で合わせる氷の床',goal:'長さと向きを合わせて氷を切り、三本を溝に収めよう。',rules:'上の氷の金の端をドラッグして回し、育った長さでハサミを押す。三本の溝へ収めよう。四回割ると終了。',category:'action',start:icicleCut},
- 'outer-1-7':{title:'突風を越える氷帆レガッタ',goal:'風に合わせて帆を調整し、ヨットで港まで進もう。',rules:'右の巻き上げ輪をドラッグして帆の角度を調節。赤い突風では帆を縮め、穏やかな風で広げよう。43秒以内に港へ。',category:'action',start:sailRegatta}
+ 'outer-1-7':{title:'突風を越える氷帆レガッタ',goal:'金の取っ手で帆を風向きに合わせ、ヨットで港を目指そう。',rules:'右の巻き上げ輪をドラッグして帆の角度を調節。赤い突風では帆を縮め、穏やかな風で広げよう。43秒以内に港へ。',category:'action',start:sailRegatta}
 };
 
 // Per-game criteria retain actual partial accomplishments.
 Object.assign(harshRevisions5["outer-1-0"],{"rules":"石を選び、動く刃が金の石目に重なる瞬間に叩きます。八つの石を割ることを目指します。4回失敗すると終了します。外せた八つの母岩の数で採点し、五つ以上でプレゼント。","reward":{"minScore":63,"maxScore":100,"clear":false}});
 Object.assign(harshRevisions5["outer-1-2"],{"rules":"三回の波は次第に速くなります。金の輪へ波が来たら柱をタップ。守ると7点、誤クリックは7点減点。得点をそのまま記録し、63点以上でプレゼント。","reward":{"minScore":63,"maxScore":100,"clear":false}});
-Object.assign(harshRevisions5["outer-1-4"],{"goal":"客室と氷壁の温度を調整し、快適な時間を14秒ためよう。","rules":"暖房は客室を暖め、冷却管は氷壁を冷やします。金のつまみを上下へ動かすと開始。両方の温度が目標内の時間を14秒ためよう。快適に保てた時間で採点、70点でプレゼント。","reward":{"minScore":70,"maxScore":100,"clear":false}});
+Object.assign(harshRevisions5["outer-1-4"],{"goal":"金のつまみを上下に動かし、客室と氷壁を適温にして快適時間を14秒ためよう。","rules":"暖房は客室を暖め、冷却管は氷壁を冷やします。金のつまみを上下へ動かすと開始。両方の温度が目標内の時間を14秒ためよう。快適に保てた時間で採点、70点でプレゼント。","reward":{"minScore":70,"maxScore":100,"clear":false}});
 Object.assign(harshRevisions5["outer-1-5"],{"rules":"中心から主枝、違う場所から横枝を描きます。主枝の長さ40点、側枝二本で40点、根元の間隔20点。途中でも星ボタンで飾れます。70点以上でプレゼント。","reward":{"minScore":70,"maxScore":100,"clear":false}});
 Object.assign(harshRevisions5["outer-1-6"],{"rules":"上の氷の金の端をドラッグして回し、育った長さでハサミを押す。長さ±16、向き±10°まで溝に入ります。着地の印と精度を確かめ、三本の平均で65点以上を目指そう。四回割ると終了。","reward":{"minScore":65,"maxScore":100,"clear":false}});
 Object.assign(harshRevisions5["outer-1-7"],{"rules":"金の取っ手で帆角度を緑の向きへ。風の利用率と推進が上がると速くなります。赤い突風では帆ボタンで小さく、穏やかなら大きく。最初の操作から43秒。距離で採点し、80点でプレゼント。","reward":{"minScore":80,"maxScore":100,"clear":false}});

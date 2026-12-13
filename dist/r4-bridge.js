@@ -85,7 +85,7 @@ export function bridgeBuilder(api){
    dot(n.x,n.y,fixed?8:6,color);if(fixed)ring([n.x,n.y],12,color,2);if(drag&&j===drag.from)ring([n.x,n.y],17,C.gold,3);
   });
   const cart=trial?.cart??{x:70,y:250,angle:0};q.save();q.translate(cart.x,cart.y);q.rotate(cart.angle);q.fillStyle=C.gold;q.fillRect(-22,-30,34,19);q.fillStyle=C.mint;q.fillRect(8,-35,17,24);q.fillStyle=C.bg;q.fillRect(12,-31,9,9);dot(-13,-5,7,C.bg);dot(17,-5,7,C.bg);dot(-13,-5,3,C.paper);dot(17,-5,3,C.paper);q.restore();
-  if(!trial)text('点を結ぶ · 梁を押すと外す',330,79,15);
+
   if(trial?.phase==='inspection')text('🛠',330,385,25,C.gold);
   if(trial?.phase==='success')text('✓',620,205,32,C.mint);
  }

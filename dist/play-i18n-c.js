@@ -1,14 +1,6 @@
 export const pairs=[
-  ["配管を回し、水源からヒーターを通って温室へ温水を届けよう。","Rotate pipes to carry water through the heater to the greenhouse."],
+  ["配管をタップして回し、水源からヒーターを通って温室へ温水を届けよう。","Tap pipes to rotate them and carry water through the heater to the greenhouse."],
   ["配管をタップするたびに90度回転します。左の水源から中央のヒーターを経由して、右端の温室まで管をつなぎます。温水が届けば自動で完成します。","Tap a pipe to rotate it 90 degrees. Connect the water source on the left through the central heater to the greenhouse on the right. The puzzle finishes automatically when warm water arrives."],
-  [
-    "温水が流れています。温室までつなごう",
-    "Warm water is flowing. Connect the greenhouse"
-  ],
-  [
-    "配管をタップして回転。ヒーターを通って温室へ",
-    "Turn pipes to route water through the heater"
-  ],
   [
     "水",
     "Water"
@@ -16,10 +8,6 @@ export const pairs=[
   [
     "温室",
     "Greenhouse"
-  ],
-  [
-    "管を回して、ヒーターから温室へ",
-    "Turn pipes: heater → greenhouse"
   ],
   [
     "温水が届き、温室に花が咲きました。",
@@ -214,7 +202,7 @@ export const pairs=[
     "アオ・ベル：前列。チカ・ダン：後列で隣同士。エマ：前列右窓。フウ：後列右端。",
     "Ao & Bell: front. Chika & Dan: back neighbors. Emma: front right. Fuu: back right."
   ],
-  ["翼・重心・投げ方を調整し、紙飛行機を二つの輪に通そう。","Adjust wings, center of gravity and launch angle to fly through two gates."],
+  ["金の点をドラッグして予測線を二つの輪に合わせ、紙飛行機を飛ばそう。","Drag the gold dots to line up the flight path through both hoops, then launch."],
   ["三つの金の点をドラッグし、翼・重心・投げ方を調整します。予測線が二つの輪を通るように合わせて発射ボタンを押します。輪を外れたり落下したりした場合は調整して再発射できます。","Drag the three gold handles to adjust wings, center of gravity and launch angle. Align the predicted path with both gates, then press Launch. Adjust and relaunch if you miss a gate or crash."],
   [
     "紙翼を発射",
@@ -249,8 +237,7 @@ export const pairs=[
     "Fold the wings upward to reduce rolling"
   ],
   [
-    "投げ方と重心を直して再発射",
-    "Adjust launch and balance, then try again"
+    "コース外です","Off course"
   ],
   [
     "折り翼が二つの輪をくぐりました。",
@@ -683,4 +670,4 @@ pairs.push(["→ 右","→ Right"],["→ 左","→ Left"],["→ 中央","→ Cen
 
 pairs.push(...[["温室の温水パズル","Greenhouse Pipe Puzzle"],["七手で402","Reach 402 in Seven Moves"],["砂時計で七分と十一分","Seven and Eleven Minutes"],["六人の席替えパズル","Six Students, Six Seats"],["紙飛行機の二連フープ","Paper Plane Hoop Flight"],["DNAの相棒とねじれ","DNA Partners and Twists"],["ロケットの頂点チャレンジ","Rocket Peak Challenge"],["十二枚の花弁づくり","Make a Twelve-Petal Flower"],["三声の追いかけカノン","A Three-Voice Canon"],["レコードの傷を直す","Repair a Scratched Record"],["仮面劇の三つの結末","Three Endings of a Mask Play"],["三つの太鼓でリズムづくり","Build a Three-Drum Rhythm"],["リボンの三連フープ","Ribbon Through Three Hoops"],["操り人形のバランスポーズ","Balance the Marionette"],["雪を庭へ運ぼう","Guide Snow to the Garden"],["四秒目の紙吹雪ショー","A Four-Second Confetti Show"]]);
 
-pairs.push(["予測線を輪へ。翼を上げると揺れが変わります","Guide the preview through the hoops. Folding the wings changes the wobble."]);
+pairs.push(["輪を外れました","Missed the hoop"]);

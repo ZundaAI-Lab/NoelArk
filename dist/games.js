@@ -38,7 +38,7 @@ export function createArcade({audio=null,onComplete=()=>{},rewardHint=()=>'',toa
   function result(score,detail){if(!active)return;const id=current;cleanup();score=Math.max(0,Math.round(score));save(id,score);const reward=onComplete(id,score);
     points(score);message('');const freeze=el=>{for(const child of el.children){if(['BUTTON','INPUT','SELECT','TEXTAREA'].includes(child.tagName.toUpperCase()))child.disabled=true;freeze(child);}};freeze(area());area().inert=true;resultLabel.textContent=gameResultText(score,resultRules.get(id));giftLabel.textContent=giftResultText(reward);decorateAction(replay,'もう一度');finishDock.setAttribute('data-complete','true');replay.disabled=leave.disabled=true;const unlock=setTimeout(()=>{replay.disabled=leave.disabled=false;},450);dispose.push(()=>clearTimeout(unlock));}
   function start(id){cleanup();current=id;active=true;body.innerHTML='<div class="game-score"><span id="arcade-progress"></span><span id="arcade-points">0 pt</span></div><div class="game-area" id="arcade-area"></div><div id="arcade-message" aria-live="polite" style="min-height:38px;text-align:center;padding-top:13px;color:#c2d7c9;font-size:15px"></div>';
-    const objective=document.createElement('p');objective.className='game-rules';objective.style.cssText='text-align:center;font-size:16px;margin:0';objective.textContent=GAMES[id].goal;body.prepend(objective);
+    const objective=document.createElement('p');objective.className='game-rules';objective.textContent=GAMES[id].goal;body.prepend(objective);
     const playContent=document.createElement('div');playContent.className='game-play-content';playContent.append(...body.childNodes);body.append(playContent);
     finishDock=document.createElement('div');finishDock.className='game-finish-dock';const outcome=document.createElement('div');outcome.className='game-finish-outcome';outcome.setAttribute('aria-live','polite');outcome.setAttribute('aria-atomic','true');resultLabel=document.createElement('span');resultLabel.className='game-finish-status';giftLabel=document.createElement('span');giftLabel.className='game-finish-gift';outcome.append(resultLabel,giftLabel);const actions=document.createElement('div');actions.className='game-actions';replay=button('やり直す',()=>start(id));leave=button('街へ戻る',close);actions.append(replay,leave);
     if(id==='bells'&&audio){audio.beginGame();actions.append(gameSoundButton(audio));}
@@ -68,9 +68,9 @@ export function createArcade({audio=null,onComplete=()=>{},rewardHint=()=>'',toa
 
   function bellsGame(){const labels=['ド','ミ','ソ','シ'],colors=['#cf776a','#d9bb6d','#72b6aa','#8d91ca'];let round=0,sequence=[],entered=0,mistakes=0,score=0,locked=true;const grid=document.createElement('div');grid.className='game-grid';grid.style.gridTemplateColumns='repeat(4,1fr)';grid.style.paddingTop='50px';area().append(grid);const btns=labels.map((s,i)=>{const b=button('🔔',()=>hit(i));b.innerHTML=`<span style="font-size:42px">🔔</span><br><span style="font-size:17px">${s}</span>`;b.style.height='130px';b.style.borderColor=colors[i];b.setAttribute('aria-label',s+'のベル');grid.append(b);return b;});
     function flash(i){const b=btns[i];b.style.opacity='1';b.style.background=colors[i];b.style.transform='translateY(-4px)';if(audio)audio.cue('bell',[523.25,659.25,783.99,987.77][i],.99,.13);else safeSound('bell'+i);later(()=>{b.style.opacity='';b.style.background='';b.style.transform='';},340);}
-    function replay(){locked=true;entered=0;btns.forEach(b=>b.disabled=true);message('よく見て、順番を覚えよう');progress(`演奏 ${round+1} / 3 · ミス ${mistakes} / 3`);sequence.forEach((n,i)=>later(()=>flash(n),650+i*600));later(()=>{locked=false;btns.forEach(b=>b.disabled=false);message('あなたの番！ 同じ順番でタップ');},700+sequence.length*600);}
+    function replay(){locked=true;entered=0;btns.forEach(b=>b.disabled=true);message('お手本');progress(`演奏 ${round+1} / 3 · ミス ${mistakes} / 3`);sequence.forEach((n,i)=>later(()=>flash(n),650+i*600));later(()=>{locked=false;btns.forEach(b=>b.disabled=false);message('あなたの番');},700+sequence.length*600);}
     function next(){sequence=bellMelody(round+3,sequence);replay();}
-    function hit(i){if(locked)return;flash(i);if(sequence[entered]!==i){audio?.cue('wood',142,.16,.07,.12);mistakes++;locked=true;btns.forEach(b=>b.disabled=true);message('もう一度、旋律を聴いてみよう');if(mistakes>=3)later(()=>result(score,'小さなベルの旋律が、街に響きました。'),650);else later(replay,850);return;}entered++;message('✓ '+entered+' / '+sequence.length);if(entered===sequence.length){locked=true;btns.forEach(b=>b.disabled=true);score+=sequence.length*15+50;audio?.cue('pluck',1046.5,.48,.06,.16);points(score);round++;progress(`✓ ${round} / 3 · ${mistakes} / 3`);message('');if(round===3)later(()=>result(score,'3つの旋律を演奏しました。メリークリスマス！'),800);else later(next,1000);}}
+    function hit(i){if(locked)return;flash(i);if(sequence[entered]!==i){audio?.cue('wood',142,.16,.07,.12);mistakes++;locked=true;btns.forEach(b=>b.disabled=true);message('再演奏');if(mistakes>=3)later(()=>result(score,'小さなベルの旋律が、街に響きました。'),650);else later(replay,850);return;}entered++;message('✓ '+entered+' / '+sequence.length);if(entered===sequence.length){locked=true;btns.forEach(b=>b.disabled=true);score+=sequence.length*15+50;audio?.cue('pluck',1046.5,.48,.06,.16);points(score);round++;progress(`✓ ${round} / 3 · ${mistakes} / 3`);message('');if(round===3)later(()=>result(score,'3つの旋律を演奏しました。メリークリスマス！'),800);else later(next,1000);}}
     next();}
 
   function ringsGame(){
@@ -104,7 +104,7 @@ export function createArcade({audio=null,onComplete=()=>{},rewardHint=()=>'',toa
       ctx.fillStyle='#061a24';ctx.fillRect(75,211,510,20);
       ctx.fillStyle='#497d74';ctx.fillRect(pegX-22,211,44,20);ctx.fillStyle='#d4bd7c';ctx.fillRect(pegX-8,211,16,20);
       ctx.fillStyle='#fff0ba';ctx.fillRect(75+p*510-3,205,6,32);
-      ctx.textAlign='center';ctx.font='16px sans-serif';ctx.fillText('棒の真下で投げよう',330,318);
+
     });
   }
 

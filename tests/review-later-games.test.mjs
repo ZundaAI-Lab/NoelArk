@@ -14,6 +14,18 @@ function harness(start){
  start(api);return{buttons,texts,get result(){return result;},get status(){return status;},tick(seconds=.05){for(let t=0;t<seconds-1e-8;t+=.05){time+=.05;texts.length=0;frame(.05,time);}},event:(name,x,y)=>{for(const fn of events.get(name)||[])fn({x,y,pointerId:1,preventDefault(){}});},click(label){const b=buttons.find(b=>b.label===label);assert.ok(b,label);assert.equal(b.disabled,false,label+' enabled');b.fn();}};
 }
 
+test('greenhouse keeps the pipe instructions in the objective, including after a turn',()=>{
+ const game=ROOM_BY_ID.get('outer-2-0').experience;
+ assert.match(game.goal,/タップ.*回し.*ヒーター.*温室/);
+ const h=harness(game.start);
+ for(let turn=0;turn<4;turn++){
+  h.tick();
+  assert.deepEqual(h.texts,['水','♨','温室']);
+  assert.equal(h.status,'');
+  h.event('pointerdown',140,170);
+ }
+});
+
 test('restored mirror game has three continuously rotated mirrors and a working original solution',()=>{
  assert.equal(mirrorCenters.length,3);assert.equal(traceMirrors(mirrorSolution).success,true);assert.equal(traceMirrors([.2,-.48,.9]).success,false);
 });
@@ -32,7 +44,7 @@ test('cake uses an on-canvas knife, hides its cut until pressed and advances aut
  h.event('pointerdown',350,342);h.tick(2.3);h.event('pointerdown',350,342);h.tick(2.3);assert.ok(h.result.score>=0&&h.result.score<=100);
 });
 test('restored harp keeps its three vertical pegs and tuning, without the lower slider',()=>{
- const h=harness(harpTuning);h.tick();assert.ok(h.texts.includes('金のペグを上下に動かす'));assert.ok(!h.texts.includes('金の針を緑の帯へ'));
+ const h=harness(harpTuning);h.tick();assert.ok(!h.texts.includes('金のペグを上下に動かす'));assert.ok(h.texts.includes('見本'));assert.ok(!h.texts.includes('金の針を緑の帯へ'));
  h.event('pointerdown',330,330);h.event('pointermove',90,330);h.event('pointerup',90,330);h.tick(2);assert.equal(h.result,null);
  for(const [i,cents] of [-78,62,-53].entries()){const x=180+i*150,y=110+cents/1.5;h.event('pointerdown',x,110);h.event('pointermove',x,y);h.event('pointerup',x,y);h.tick(1.3);}assert.equal(h.result?.score,100);
 });
